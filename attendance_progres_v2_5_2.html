@@ -439,10 +439,11 @@
             <input type="text" id="metaProf" class="meta-input" placeholder="اسم الأستاذ" style="min-width: 145px;">
         </div>
 
-        <div class="filename-preview-box">
-            <span>📁 صيغة تصنيف الملفات عند التصدير (Group_Type_Course):</span>
+<div class="filename-preview-box">
+            <span>📁 صيغة تصنيف الملفات عند التصدير (Prof_Group_Type_Course):</span>
             <span class="filename-badge" id="filenamePreview">Attendance_...</span>
         </div>
+        
     </div>
 
     <div class="stats-bar" id="statsBar">
@@ -974,9 +975,10 @@
         }
     }
 
-    function buildClassifiedPrefix() {
+function buildClassifiedPrefix() {
         saveData();
         const parts = [
+            sanitizeFilePart(metadata.professor),
             sanitizeFilePart(metadata.group),
             sanitizeFilePart(metadata.courseType),
             sanitizeFilePart(metadata.module)
@@ -986,13 +988,14 @@
 
     function updateFilenamePreview() {
         const parts = [
+            sanitizeFilePart(metaProf.value),
             sanitizeFilePart(metaGroup.value),
             sanitizeFilePart(metaCourseType.value),
             sanitizeFilePart(metaModule.value)
         ].filter(Boolean);
         filenamePreview.textContent = parts.length
-            ? `${parts.join('_')}_${todayISO()}.xlsx`
-            : `Attendance_${todayISO()}.xlsx`;
+            ? `${parts.join('_')}_${todayISO()}.json`
+            : `Attendance_${todayISO()}.json`;
     }
 
     function saveData() {

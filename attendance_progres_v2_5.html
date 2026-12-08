@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الحضور والغياب الديناميكي - PROGRES</title>
+<style>
+    :root {
+        --primary: #1e3a5f;
+        --primary-hover: #2c5282;
+        --bg: #f0f4f8;
+        --card: #ffffff;
+        --present: #d4edda;
+        --absent: #f8d7da;
+        --unrecorded: #f8f9fa;
+        --border: #dce1e7;
+        --header-bg: #243b53;
+        --danger: #d64545;
+        --danger-hover: #ba2525;
+        --success: #1f9d55;
+        --success-hover: #187741;
+        --accent: #2b6cb0;
+        --accent-hover: #2c5282;
+        --purple: #6b46c1;
+        --purple-hover: #553c9a;
+        --warning-bg: #fffbeb;
+        --warning-border: #f59e0b;
+        --warning-text: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg);
+        color: #102a43;
+        margin: 0;
+        padding: 14px;
+    }
+    header {
+        background: var(--card);
+        padding: 16px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(16,42,67,0.08);
+        margin-bottom: 14px;
+    }
+    .header-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .title-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    h1 {
+        margin: 0;
+        color: var(--primary);
+        font-size: 21px;
+    }
+    .faculty-subtitle {
+        font-size: 12.5px;
+        color: #486581;
+        font-weight: 600;
+    }
+    .meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: flex-end;
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+    .meta-field {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+    .meta-field label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #486581;
+        margin: 0;
+    }
+    .meta-input {
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 13px;
+        background: #ffffff;
+        color: #102a43;
+        min-width: 130px;
+    }
+    .meta-input:focus {
+        outline: none;
+        border-color: var(--accent);
+        background: #fff;
+    }
+    .filename-preview-box {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 6px;
+        margin-top: 4px;
+        border-top: 1px dashed var(--border);
+        font-size: 12px;
+        color: #334e68;
+    }
+    .filename-badge {
+        font-family: monospace;
+        direction: ltr;
+        background: #e6ecf2;
+        color: #102a43;
+        padding: 3px 9px;
+        border-radius: 5px;
+        font-weight: 600;
+    }
+
+    #backupBanner {
+        display: none;
+        background: var(--warning-bg);
+        border: 1px solid var(--warning-border);
+        color: var(--warning-text);
+        padding: 9px 14px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        font-size: 13.5px;
+        text-align: center;
+    }
+    #backupBanner button { margin-inline-start: 10px; padding: 4px 12px; font-size: 13px; }
+
+    /* Live Session Stats Bar */
+    .stats-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 12px;
+    }
+    .stat-pill {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .stat-pill.present { background: #e6fffa; border-color: #81e6d9; color: #234e52; }
+    .stat-pill.absent { background: #fff5f5; border-color: #feb2b2; color: #742a2a; }
+    .stat-pill.unrecorded { background: #edf2f7; border-color: #cbd5e0; color: #2d3748; }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        align-items: flex-end;
+        margin-bottom: 12px;
+    }
+    .control-group { display: flex; flex-direction: column; }
+    label { font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #486581; }
+    select, input, button {
+        padding: 7px 11px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-family: inherit;
+    }
+    input[type="date"] { min-width: 140px; }
+
+    button {
+        cursor: pointer;
+        background-color: var(--primary);
+        color: white;
+        border: none;
+        font-weight: 600;
+        transition: background-color 0.15s, transform 0.05s;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    button:hover:not(:disabled) { background-color: var(--primary-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background-color: #627d98; }
+    button.secondary:hover:not(:disabled) { background-color: #486581; }
+    button.danger { background-color: var(--danger); }
+    button.danger:hover:not(:disabled) { background-color: var(--danger-hover); }
+    button.success { background-color: var(--success); }
+    button.success:hover:not(:disabled) { background-color: var(--success-hover); }
+    button.accent { background-color: var(--accent); }
+    button.accent:hover:not(:disabled) { background-color: var(--accent-hover); }
+    button.purple { background-color: var(--purple); }
+    button.purple:hover:not(:disabled) { background-color: var(--purple-hover); }
+
+    .toolbar-sections {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+    }
+    .btn-row {
+        display: flex;
+        gap: 7px;
+        justify-content: center;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .row-tag {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #486581;
+        background: #e6ecf2;
+        padding: 4px 9px;
+        border-radius: 4px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(16,42,67,0.08);
+        max-height: 68vh;
+        overflow-y: auto;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: right; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th {
+        background-color: var(--header-bg);
+        color: white;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        font-size: 13.5px;
+    }
+    .sticky-col {
+        position: sticky;
+        right: 0;
+        background-color: inherit;
+        z-index: 5;
+        box-shadow: -2px 0 5px rgba(0,0,0,0.04);
+    }
+    th.sticky-col { z-index: 15; background-color: var(--header-bg); }
+    .id-col { width: 65px; text-align: center; }
+    .mat-col { min-width: 135px; font-family: monospace; font-size: 13px; color: #334e68; }
+    .name-col { min-width: 215px; font-weight: 600; }
+    .actions-col { min-width: 90px; text-align: center; }
+
+    tr { cursor: pointer; transition: background-color 0.1s; background-color: #fff; }
+    tr:hover td { filter: brightness(0.96); }
+    tr.is-present td:not(.sticky-col):not(.actions-cell) { background-color: var(--present); }
+    tr.is-absent td:not(.sticky-col):not(.actions-cell) { background-color: var(--absent); }
+    tr.is-unrecorded td:not(.sticky-col):not(.actions-cell) { background-color: var(--unrecorded); }
+
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: white;
+        display: inline-block;
+        text-align: center;
+        min-width: 78px;
+    }
+    .status-badge.present { background-color: var(--success); }
+    .status-badge.absent { background-color: var(--danger); }
+    .status-badge.unrecorded { background-color: #9fb3c8; }
+
+    .icon-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 15px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        color: var(--primary);
+    }
+    .icon-btn:hover { background: #e2e8f0; }
+    .icon-btn.danger { color: var(--danger); }
+
+    /* Empty Onboarding Box */
+    .empty-state {
+        text-align: center;
+        padding: 48px 20px;
+        color: #486581;
+    }
+    .empty-state h2 {
+        margin: 0 0 8px 0;
+        color: var(--primary);
+        font-size: 19px;
+    }
+    .empty-state p {
+        margin: 0 0 18px 0;
+        font-size: 14px;
+        color: #627d98;
+    }
+    .empty-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(16,42,67,0.55);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        max-width: 450px;
+        width: 100%;
+        box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
+    .modal h2 { margin-top: 0; color: var(--primary); font-size: 18px; }
+    .modal .form-row { display: flex; flex-direction: column; margin-bottom: 12px; }
+    .modal .form-row label { font-size: 13px; margin-bottom: 4px; }
+    .modal .form-row input { font-size: 14px; }
+    .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+    .error-msg { color: var(--danger); font-size: 13px; margin-top: 6px; min-height: 18px; }
+
+    @media print {
+        body { background: white; padding: 0; }
+        header, #backupBanner, .toolbar-sections, .controls, .actions-col, th.actions-col { display: none !important; }
+        .table-container { box-shadow: none; max-height: none; overflow: visible; }
+        table { font-size: 12px; }
+        th { background: #eee !important; color: #000 !important; position: static; }
+        .sticky-col { position: static; box-shadow: none; }
+        tr { cursor: default; }
+        .status-badge { border: 1px solid #333; color: #000 !important; background: white !important; }
+    }
+</style>
+</head>
+<body>
+
+<div id="backupBanner">
+    ⚠️ لم تقم بتصدير نسخة احتياطية (JSON) منذ أكثر من 7 أيام.
+    <button id="bannerBackupBtn" class="success">💾 تصدير السجل الآن</button>
+</div>
+
+<header>
+    <div class="header-top">
+        <div class="title-wrap">
+            <h1>📋 نظام الحضور والغياب الديناميكي</h1>
+            <span class="faculty-subtitle" id="facultyTitle"></span>
+        </div>
+        <div>
+            <button id="importTreeJsonBtn" class="secondary" style="font-size: 12.5px; padding: 5px 10px;" title="تحميل شجرة تخصصات/مقاييس أخرى بصيغة JSON">🌳 تحديث شجرة التخصصات (JSON)</button>
+            <input type="file" id="treeJsonFileInput" accept=".json" style="display: none;">
+        </div>
+    </div>
+
+    <!-- Cascading Academic Tree Selector: Level -> Specialty -> Semester -> Group -> Course -> Type -->
+    <div class="meta-bar">
+        <div class="meta-field">
+            <label for="metaLevel">1. المستوى / السلك (Level):</label>
+            <select id="metaLevel" class="meta-input" style="min-width: 135px;"></select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaSpec">2. التخصص (Spécialité):</label>
+            <select id="metaSpec" class="meta-input" style="min-width: 210px;"></select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaSemester">3. السداسي (Semestre):</label>
+            <select id="metaSemester" class="meta-input" style="min-width: 145px;"></select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaGroup">4. الفوج (Groupe):</label>
+            <select id="metaGroup" class="meta-input" style="min-width: 125px;">
+                <option value="">-- اختر الفوج --</option>
+                <option value="G01">Groupe 01 (G01)</option>
+                <option value="G02">Groupe 02 (G02)</option>
+                <option value="G03">Groupe 03 (G03)</option>
+                <option value="G04">Groupe 04 (G04)</option>
+                <option value="G05">Groupe 05 (G05)</option>
+                <option value="G06">Groupe 06 (G06)</option>
+                <option value="G07">Groupe 07 (G07)</option>
+                <option value="G08">Groupe 08 (G08)</option>
+                <option value="G09">Groupe 09 (G09)</option>
+                <option value="G10">Groupe 10 (G10)</option>
+                <option value="G11">Groupe 11 (G11)</option>
+                <option value="G12">Groupe 12 (G12)</option>
+                <option value="Section_A">Section A</option>
+                <option value="Section_B">Section B</option>
+            </select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaModule">5. المقياس / المادة (Cours):</label>
+            <select id="metaModule" class="meta-input" style="min-width: 230px;"></select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaCourseType">6. نوع الحصة (Type):</label>
+            <select id="metaCourseType" class="meta-input" style="min-width: 145px;"></select>
+        </div>
+
+        <div class="meta-field">
+            <label for="metaProf">اسم الأستاذ:</label>
+            <input type="text" id="metaProf" class="meta-input" placeholder="اسم الأستاذ" style="min-width: 145px;">
+        </div>
+
+        <div class="filename-preview-box">
+            <span>📁 صيغة تصنيف الملفات عند التصدير (Group_Type_Course):</span>
+            <span class="filename-badge" id="filenamePreview">G01_TP_Compilation_...</span>
+        </div>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+        <span class="stat-pill">👥 الإجمالي: <strong id="statTotal">0</strong></span>
+        <span class="stat-pill present">✅ حاضر: <strong id="statPresent">0</strong></span>
+        <span class="stat-pill absent">❌ غائب: <strong id="statAbsent">0</strong></span>
+        <span class="stat-pill unrecorded">⏳ غير مسجل: <strong id="statUnrecorded">0</strong></span>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="sessionSelector">الحصة الحالية:</label>
+            <select id="sessionSelector"></select>
+        </div>
+        <div class="control-group">
+            <label for="sessionDate">تاريخ الحصة:</label>
+            <input type="date" id="sessionDate">
+        </div>
+        <div class="control-group">
+            <label for="statusFilter">تصفية الحالة:</label>
+            <select id="statusFilter">
+                <option value="all">الكل</option>
+                <option value="1">الحاضرون فقط</option>
+                <option value="0">الغائبون فقط</option>
+                <option value="-1">غير المسجلين</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="sortSelector">ترتيب حسب:</label>
+            <select id="sortSelector">
+                <option value="id">الرقم (N°)</option>
+                <option value="alpha">اللقب (أبجدي)</option>
+                <option value="matricule">رقم التسجيل</option>
+                <option value="absences">الأكثر غياباً</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="searchInput">بحث سريع:</label>
+            <input type="text" id="searchInput" placeholder="اسم، لقب، رقم، أو Matricule...">
+        </div>
+    </div>
+
+    <div class="toolbar-sections">
+        <!-- Row 1: Session & Attendance Actions -->
+        <div class="btn-row">
+            <span class="row-tag">الحصص والتسجيل:</span>
+            <button id="addSessionBtn" class="success">➕ إضافة حصة</button>
+            <button id="removeSessionBtn" class="danger">🗑️ حذف الحصة الحالية</button>
+            <button id="markAllPresentBtn" class="success">✅ الكل حاضر</button>
+            <button id="markAllAbsentBtn" class="danger">❌ الكل غائب</button>
+            <button id="resetSessionBtn" class="secondary">↺ تصفير الحصة</button>
+            <button id="copyPrevBtn" class="secondary">📋 نسخ السابقة</button>
+            <button id="undoBtn" class="secondary">↶ تراجع</button>
+            <button id="addStudentBtn" class="accent">👤+ إضافة طالب</button>
+        </div>
+
+        <!-- Row 2: Excel Import / Export -->
+        <div class="btn-row">
+            <span class="row-tag">ملفات Excel:</span>
+            <button id="importExcelBtn" class="accent">📥 استيراد قائمة Excel (PROGRES)</button>
+            <button id="exportPresentExcelBtn" class="success">📤 تصدير الحاضرين Excel (الحصة)</button>
+            <button id="exportAllExcelBtn" class="secondary">📊 تصدير السجل الكامل Excel</button>
+            <button id="printBtn" class="secondary">🖨️ طباعة</button>
+            <button id="clearAllBtn" class="danger">⚠️ مسح الكل</button>
+        </div>
+
+        <!-- Row 3: JSON Roster & Full Attendance Storage -->
+        <div class="btn-row">
+            <span class="row-tag">ملفات JSON (القائمة والسجل):</span>
+            <button id="importStudentsJsonBtn" class="purple">📂 استيراد قائمة الطلاب (JSON)</button>
+            <button id="exportStudentsJsonBtn" class="purple">🧾 تصدير قائمة الطلاب (JSON)</button>
+            <button id="importFullJsonBtn" class="primary">📥 استيراد السجل الكامل (JSON)</button>
+            <button id="exportFullJsonBtn" class="primary">💾 تصدير السجل الكامل (JSON)</button>
+        </div>
+
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display: none;">
+        <input type="file" id="studentsJsonFileInput" accept=".json" style="display: none;">
+        <input type="file" id="fullJsonFileInput" accept=".json" style="display: none;">
+    </div>
+</header>
+
+<main>
+    <div class="table-container">
+        <table id="attendanceTable">
+            <thead>
+                <tr>
+                    <th class="sticky-col id-col">N°</th>
+                    <th class="mat-col">Matricule</th>
+                    <th class="sticky-col name-col">اللقب والاسم (Nom & Prénom)</th>
+                    <th id="activeSessionHeader">الحصة الحالية</th>
+                    <th>إجمالي الغياب</th>
+                    <th>إجمالي الحضور</th>
+                    <th class="actions-col">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+        </table>
+    </div>
+</main>
+
+<!-- Student Add/Edit Modal -->
+<div class="modal-backdrop" id="studentModal">
+    <div class="modal">
+        <h2 id="modalTitle">إضافة طالب جديد</h2>
+        <div class="form-row">
+            <label for="modalMatricule">رقم التسجيل (Matricule)</label>
+            <input type="text" id="modalMatricule" placeholder="مثال: 2022 34502918">
+        </div>
+        <div class="form-row">
+            <label for="modalLastName">اللقب (Nom)</label>
+            <input type="text" id="modalLastName" placeholder="مثال: AYADI">
+        </div>
+        <div class="form-row">
+            <label for="modalFirstName">الاسم (Prénom)</label>
+            <input type="text" id="modalFirstName" placeholder="مثال: Khouloud">
+        </div>
+        <div class="error-msg" id="modalError"></div>
+        <div class="modal-actions">
+            <button class="secondary" id="modalCancelBtn">إلغاء</button>
+            <button class="success" id="modalSaveBtn">حفظ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Roster Import Options Modal (Used for Excel and Student-List JSON) -->
+<div class="modal-backdrop" id="importModal">
+    <div class="modal">
+        <h2 id="importModalTitle">استيراد قائمة الطلبة</h2>
+        <p id="importModalDesc" style="font-size: 14px; color: #334e68; line-height: 1.6;"></p>
+        <div class="form-row">
+            <label for="importSessionCount">عدد الحصص الابتدائية (يمكنك الإضافة أو الحذف لاحقاً):</label>
+            <input type="number" id="importSessionCount" min="1" max="50" value="1">
+        </div>
+        <div class="modal-actions" style="flex-wrap: wrap;">
+            <button class="secondary" id="importCancelBtn">إلغاء</button>
+            <button class="accent" id="importMergeBtn" title="إضافة الطلبة الجدد فقط مع الحفاظ على الحضور السابق">➕ دمج مع القائمة الحالية</button>
+            <button class="success" id="importReplaceBtn">🔄 استبدال القائمة (فوج جديد)</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // 1. EMBEDDED ACADEMIC TREE (faculty_6_14.json - Flat Adjacency List)
+    // =========================================================================
+    const DEFAULT_ACADEMIC_TREE = {"faculty": {"id": 1187, "code": "6_14", "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي"}, "nodes": [{"id": 1187, "parent_id": null, "type": "faculty", "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي", "code": "6_14", "order": 0}, {"id": 1188, "parent_id": 1187, "type": "spec", "name": "نظم معلوماتية (L)", "order": 1, "code": "1"}, {"id": 1189, "parent_id": 1188, "type": "cycle", "name": "السلك L", "order": 1, "code": "L"}, {"id": 1190, "parent_id": 1189, "type": "semester", "name": "السداسي 5", "order": 5, "number": 5, "year": 3, "year_label": "السنة 3"}, {"id": 1191, "parent_id": 1190, "type": "module", "name": "Compilation", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "compilation"}, {"id": 1192, "parent_id": 1190, "type": "module", "name": "Economie numérique et veille stratégique", "order": 2, "types": ["أعمال موجهة"], "key": "economie numérique et veille stratégique"}, {"id": 1193, "parent_id": 1190, "type": "module", "name": "Génie Logiciel 2", "order": 3, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "génie logiciel 2"}, {"id": 1194, "parent_id": 1190, "type": "module", "name": "IHM", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "ihm"}, {"id": 1195, "parent_id": 1190, "type": "module", "name": "Probabilités et statistiques", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "probabilités et statistiques"}, {"id": 1196, "parent_id": 1190, "type": "module", "name": "Programmation linéaire", "order": 6, "types": ["أعمال موجهة", "محاضرة"], "key": "programmation linéaire"}, {"id": 1197, "parent_id": 1190, "type": "module", "name": "Systèmes d’exploitation 2", "order": 7, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "systèmes d’exploitation 2"}, {"id": 1198, "parent_id": 1187, "type": "spec", "name": "علوم و تكنولوجيا المعلومات و الاتصال (M)", "order": 2, "code": "2"}, {"id": 1199, "parent_id": 1198, "type": "cycle", "name": "السلك M", "order": 1, "code": "M"}, {"id": 1200, "parent_id": 1199, "type": "semester", "name": "السداسي 1", "order": 1, "number": 1, "year": 1, "year_label": "السنة 1"}, {"id": 1201, "parent_id": 1200, "type": "module", "name": "Anglais", "order": 1, "types": ["أعمال موجهة"], "key": "anglais"}, {"id": 1202, "parent_id": 1200, "type": "module", "name": "Data mining", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "data mining"}, {"id": 1203, "parent_id": 1200, "type": "module", "name": "Design graphique et applications multimédia", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "design graphique et applications multimédia"}, {"id": 1204, "parent_id": 1200, "type": "module", "name": "Développement avancé des applications mobiles", "order": 4, "types": ["أعمال تطبيقية", "محاضرة"], "key": "développement avancé des applications mobiles"}, {"id": 1205, "parent_id": 1200, "type": "module", "name": "Ingénierie des logiciels", "order": 5, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "ingénierie des logiciels"}, {"id": 1206, "parent_id": 1200, "type": "module", "name": "Modélisation des applications web", "order": 6, "types": ["أعمال موجهة", "محاضرة"], "key": "modélisation des applications web"}, {"id": 1207, "parent_id": 1200, "type": "module", "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»"}, {"id": 1208, "parent_id": 1200, "type": "module", "name": "Traitement d’images", "order": 8, "types": ["أعمال تطبيقية", "محاضرة"], "key": "traitement d’images"}, {"id": 1209, "parent_id": 1199, "type": "semester", "name": "السداسي 3", "order": 3, "number": 3, "year": 2, "year_label": "السنة 2"}, {"id": 1210, "parent_id": 1209, "type": "module", "name": "Administration des réseaux", "order": 1, "types": ["أعمال تطبيقية", "محاضرة"], "key": "administration des réseaux"}, {"id": 1211, "parent_id": 1209, "type": "module", "name": "bases de données avancées", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "bases de données avancées"}, {"id": 1212, "parent_id": 1209, "type": "module", "name": "Cloud computing", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "cloud computing"}, {"id": 1213, "parent_id": 1209, "type": "module", "name": "Gestion des projets logiciels", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "gestion des projets logiciels"}, {"id": 1214, "parent_id": 1209, "type": "module", "name": "Rédaction scientifique", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "rédaction scientifique"}, {"id": 1215, "parent_id": 1209, "type": "module", "name": "Systèmes multi-agents", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "systèmes multi-agents"}, {"id": 1216, "parent_id": 1209, "type": "module", "name": "Sécurité Web", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "sécurité web"}, {"id": 1217, "parent_id": 1187, "type": "spec", "name": "الذكاء الإصطناعي وتطبيقاته (M)", "order": 3, "code": "39"}, {"id": 1218, "parent_id": 1217, "type": "cycle", "name": "السلك M", "order": 1, "code": "M"}, {"id": 1219, "parent_id": 1218, "type": "semester", "name": "السداسي 1", "order": 1, "number": 1, "year": 1, "year_label": "السنة 1"}, {"id": 1220, "parent_id": 1219, "type": "module", "name": "Algorithmique avancée et complexité", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "algorithmique avancée et complexité"}, {"id": 1221, "parent_id": 1219, "type": "module", "name": "Anglais", "order": 2, "types": ["أعمال موجهة", "محاضرة"], "key": "anglais"}, {"id": 1222, "parent_id": 1219, "type": "module", "name": "Data mining", "order": 3, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "data mining"}, {"id": 1223, "parent_id": 1219, "type": "module", "name": "Intelligence artificielle: principes et applications", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "intelligence artificielle: principes et applications"}, {"id": 1224, "parent_id": 1219, "type": "module", "name": "Modélisation et simulation", "order": 5, "types": ["أعمال تطبيقية", "محاضرة"], "key": "modélisation et simulation"}, {"id": 1225, "parent_id": 1219, "type": "module", "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»"}, {"id": 1226, "parent_id": 1219, "type": "module", "name": "Traitement d’images", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "traitement d’images"}, {"id": 1227, "parent_id": 1218, "type": "semester", "name": "السداسي 3", "order": 3, "number": 3, "year": 2, "year_label": "السنة 2"}, {"id": 1228, "parent_id": 1227, "type": "module", "name": "Apprentissage profond", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "apprentissage profond"}, {"id": 1229, "parent_id": 1227, "type": "module", "name": "Big data", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "big data"}, {"id": 1230, "parent_id": 1227, "type": "module", "name": "Cloud computing", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "cloud computing"}, {"id": 1231, "parent_id": 1227, "type": "module", "name": "Internet des objets", "order": 4, "types": ["أعمال تطبيقية", "محاضرة"], "key": "internet des objets"}, {"id": 1232, "parent_id": 1227, "type": "module", "name": "Rédaction scientifique", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "rédaction scientifique"}, {"id": 1233, "parent_id": 1227, "type": "module", "name": "Systèmes multi-agents", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "systèmes multi-agents"}, {"id": 1234, "parent_id": 1227, "type": "module", "name": "Traitement automatique du langage naturel", "order": 7, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "traitement automatique du langage naturel"}]};
+    let academicTree = DEFAULT_ACADEMIC_TREE;
+
+    const TYPE_AR_TO_CODE = {
+        'محاضرة': { code: 'Cours', label: 'Cours (محاضرة)' },
+        'أعمال موجهة': { code: 'TD', label: 'TD (أعمال موجهة)' },
+        'أعمال تطبيقية': { code: 'TP', label: 'TP (أعمال تطبيقية)' }
+    };
+
+    const LEVEL_CODE_LABELS = {
+        'L': 'Licence (السلك L)',
+        'M': 'Master (السلك M)',
+        'I': 'Ingénieur (السلك I)',
+        'D': 'Doctorat (السلك D)'
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE (Starts completely empty - zero placeholder data)
+    // =========================================================================
+    let students = [];      // { id, matricule, lastName, firstName, attendance: [1|0|-1] }
+    let sessionDates = [];  // ['YYYY-MM-DD', ...]
+    let metadata = {
+        level: '',
+        specId: '',
+        specName: '',
+        semesterId: '',
+        semesterName: '',
+        group: '',
+        moduleId: '',
+        module: '',
+        courseType: '',
+        professor: ''
+    };
+    let currentSession = 0;
+    let undoStack = [];
+    let lastExportAt = null;
+    let editingId = null;
+    let pendingImportData = null;
+
+    const STORAGE_KEY = 'progres_attendance_v5';
+    const EXPORT_KEY = 'progres_attendance_last_export_v5';
+    const TREE_STORAGE_KEY = 'progres_academic_tree_v1';
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const tbody = document.getElementById('studentTableBody');
+    const sessionSelector = document.getElementById('sessionSelector');
+    const sessionDate = document.getElementById('sessionDate');
+    const statusFilter = document.getElementById('statusFilter');
+    const sortSelector = document.getElementById('sortSelector');
+    const searchInput = document.getElementById('searchInput');
+    const activeSessionHeader = document.getElementById('activeSessionHeader');
+    const backupBanner = document.getElementById('backupBanner');
+    const undoBtn = document.getElementById('undoBtn');
+
+    const facultyTitle = document.getElementById('facultyTitle');
+    const metaLevel = document.getElementById('metaLevel');
+    const metaSpec = document.getElementById('metaSpec');
+    const metaSemester = document.getElementById('metaSemester');
+    const metaGroup = document.getElementById('metaGroup');
+    const metaModule = document.getElementById('metaModule');
+    const metaCourseType = document.getElementById('metaCourseType');
+    const metaProf = document.getElementById('metaProf');
+    const filenamePreview = document.getElementById('filenamePreview');
+
+    const modal = document.getElementById('studentModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMatricule = document.getElementById('modalMatricule');
+    const modalLastName = document.getElementById('modalLastName');
+    const modalFirstName = document.getElementById('modalFirstName');
+    const modalError = document.getElementById('modalError');
+
+    const importModal = document.getElementById('importModal');
+    const importModalDesc = document.getElementById('importModalDesc');
+    const importSessionCount = document.getElementById('importSessionCount');
+
+    // =========================================================================
+    // 4. CASCADING TREE ENGINE (Level -> Specialty -> Semester -> Course -> Type)
+    // =========================================================================
+    function getNodesByType(type) {
+        return (academicTree.nodes || [])
+            .filter(n => n.type === type)
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    function getChildren(parentId, type = null) {
+        return (academicTree.nodes || [])
+            .filter(n => n.parent_id === parentId && (!type || n.type === type))
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    function populateLevels(selectedLevel = '') {
+        facultyTitle.textContent = academicTree.faculty ? `🏛️ ${academicTree.faculty.name}` : '';
+        const cycles = getNodesByType('cycle');
+        const uniqueCodes = [];
+        cycles.forEach(c => {
+            const code = c.code || c.name;
+            if (!uniqueCodes.includes(code)) uniqueCodes.push(code);
+        });
+
+        metaLevel.innerHTML = '<option value="">-- كل المستويات --</option>';
+        uniqueCodes.forEach(code => {
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.textContent = LEVEL_CODE_LABELS[code] || code;
+            metaLevel.appendChild(opt);
+        });
+
+        if (selectedLevel && uniqueCodes.includes(selectedLevel)) {
+            metaLevel.value = selectedLevel;
+        }
+    }
+
+    function populateSpecs(selectedSpecId = '') {
+        const levelCode = metaLevel.value;
+        const allSpecs = getNodesByType('spec');
+        const filteredSpecs = levelCode
+            ? allSpecs.filter(sp => getChildren(sp.id, 'cycle').some(cy => (cy.code || cy.name) === levelCode))
+            : allSpecs;
+
+        metaSpec.innerHTML = '<option value="">-- اختر التخصص --</option>';
+        filteredSpecs.forEach(sp => {
+            const opt = document.createElement('option');
+            opt.value = String(sp.id);
+            opt.textContent = sp.name;
+            metaSpec.appendChild(opt);
+        });
+
+        if (selectedSpecId && filteredSpecs.some(sp => String(sp.id) === String(selectedSpecId))) {
+            metaSpec.value = String(selectedSpecId);
+        } else if (filteredSpecs.length === 1) {
+            metaSpec.value = String(filteredSpecs[0].id);
+        }
+    }
+
+    function populateSemesters(selectedSemesterId = '') {
+        const specId = Number(metaSpec.value);
+        const levelCode = metaLevel.value;
+        metaSemester.innerHTML = '<option value="">-- اختر السداسي --</option>';
+
+        if (!specId) return;
+        const cycles = getChildren(specId, 'cycle').filter(cy => !levelCode || (cy.code || cy.name) === levelCode);
+        const semesters = [];
+        cycles.forEach(cy => {
+            getChildren(cy.id, 'semester').forEach(sem => semesters.push(sem));
+        });
+
+        semesters.forEach(sem => {
+            const opt = document.createElement('option');
+            opt.value = String(sem.id);
+            opt.textContent = sem.year_label ? `${sem.year_label} - ${sem.name}` : sem.name;
+            metaSemester.appendChild(opt);
+        });
+
+        if (selectedSemesterId && semesters.some(s => String(s.id) === String(selectedSemesterId))) {
+            metaSemester.value = String(selectedSemesterId);
+        } else if (semesters.length === 1) {
+            metaSemester.value = String(semesters[0].id);
+        }
+    }
+
+    function populateModules(selectedModuleName = '') {
+        const semId = Number(metaSemester.value);
+        metaModule.innerHTML = '<option value="">-- اختر المقياس / المادة --</option>';
+
+        let modules = [];
+        if (semId) {
+            modules = getChildren(semId, 'module');
+        } else if (metaSpec.value) {
+            const specId = Number(metaSpec.value);
+            getChildren(specId, 'cycle').forEach(cy => {
+                getChildren(cy.id, 'semester').forEach(sem => {
+                    modules.push(...getChildren(sem.id, 'module'));
+                });
+            });
+        }
+
+        modules.forEach(mod => {
+            const opt = document.createElement('option');
+            opt.value = mod.name;
+            opt.dataset.nodeId = String(mod.id);
+            opt.textContent = mod.name;
+            metaModule.appendChild(opt);
+        });
+
+        // If a custom/imported module name doesn't match the dropdown, preserve it cleanly
+        if (selectedModuleName) {
+            const match = modules.find(m =>
+                m.name.toLowerCase() === selectedModuleName.toLowerCase() ||
+                selectedModuleName.toLowerCase().includes(m.name.toLowerCase())
+            );
+            if (match) {
+                metaModule.value = match.name;
+            } else {
+                const customOpt = document.createElement('option');
+                customOpt.value = selectedModuleName;
+                customOpt.textContent = selectedModuleName;
+                metaModule.appendChild(customOpt);
+                metaModule.value = selectedModuleName;
+            }
+        }
+    }
+
+    function populateCourseTypes(selectedType = '') {
+        const selectedOpt = metaModule.options[metaModule.selectedIndex];
+        const modNodeId = selectedOpt && selectedOpt.dataset.nodeId ? Number(selectedOpt.dataset.nodeId) : null;
+        const modNode = modNodeId ? (academicTree.nodes || []).find(n => n.id === modNodeId) : null;
+
+        metaCourseType.innerHTML = '<option value="">-- نوع الحصة --</option>';
+        let available = [
+            { code: 'Cours', label: 'Cours (محاضرة)' },
+            { code: 'TD', label: 'TD (أعمال موجهة)' },
+            { code: 'TP', label: 'TP (أعمال تطبيقية)' }
+        ];
+
+        if (modNode && Array.isArray(modNode.types) && modNode.types.length > 0) {
+            const orderMap = { 'Cours': 1, 'TD': 2, 'TP': 3 };
+            available = modNode.types
+                .map(t => TYPE_AR_TO_CODE[t] || { code: t, label: t })
+                .sort((a, b) => (orderMap[a.code] || 9) - (orderMap[b.code] || 9));
+        }
+
+        available.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.code;
+            opt.textContent = item.label;
+            metaCourseType.appendChild(opt);
+        });
+
+        if (selectedType && available.some(a => a.code === selectedType)) {
+            metaCourseType.value = selectedType;
+        } else if (available.length === 1) {
+            metaCourseType.value = available[0].code;
+        }
+    }
+
+    function syncFullTreeUI(savedMeta = {}) {
+        populateLevels(savedMeta.level || '');
+        populateSpecs(savedMeta.specId || '');
+        populateSemesters(savedMeta.semesterId || '');
+        populateModules(savedMeta.module || '');
+        populateCourseTypes(savedMeta.courseType || '');
+        updateFilenamePreview();
+    }
+
+    function matchModuleInTree(moduleText) {
+        if (!moduleText) return false;
+        const clean = moduleText.toLowerCase().replace(/^\d+\s*[a-z]+\s*:\s*/i, '').trim();
+        const modNode = getNodesByType('module').find(m =>
+            m.name.toLowerCase() === clean ||
+            clean.includes(m.name.toLowerCase()) ||
+            m.name.toLowerCase().includes(clean)
+        );
+        if (!modNode) return false;
+
+        const semNode = (academicTree.nodes || []).find(n => n.id === modNode.parent_id);
+        const cycNode = semNode ? (academicTree.nodes || []).find(n => n.id === semNode.parent_id) : null;
+        const specNode = cycNode ? (academicTree.nodes || []).find(n => n.id === cycNode.parent_id) : null;
+
+        if (cycNode) populateLevels(cycNode.code || '');
+        if (specNode) populateSpecs(String(specNode.id));
+        if (semNode) populateSemesters(String(semNode.id));
+        populateModules(modNode.name);
+        populateCourseTypes(metaCourseType.value);
+        return true;
+    }
+
+    // =========================================================================
+    // 5. CORE HELPERS & CLASSIFIED FILENAME BUILDER
+    // =========================================================================
+    function deepCopy(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+    function todayISO() {
+        const d = new Date();
+        const off = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - off).toISOString().slice(0, 10);
+    }
+
+    function defaultDateForSession(index) {
+        const d = new Date();
+        d.setDate(d.getDate() + index * 7);
+        const off = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - off).toISOString().slice(0, 10);
+    }
+
+    function calculateAbsences(s) { return s.attendance.filter(v => v === 0).length; }
+    function calculatePresent(s)  { return s.attendance.filter(v => v === 1).length; }
+    function countRecordedInSession(idx) {
+        return students.reduce((n, s) => n + (s.attendance[idx] === -1 ? 0 : 1), 0);
+    }
+
+    function sanitizeFilePart(str) {
+        return String(str || '')
+            .trim()
+            .replace(/[«»]/g, '')
+            .replace(/تدرس بالأنجليزية/g, '')
+            .replace(/[\\/:*?"<>|،,]/g, '')
+            .replace(/\s+/g, '_')
+            .replace(/_+/g, '_')
+            .replace(/^_|_$/g, '');
+    }
+
+    function ensureOptionExists(selectEl, val) {
+        if (!val) return;
+        const exists = Array.from(selectEl.options).some(o => o.value === val);
+        if (!exists) {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = val;
+            selectEl.appendChild(opt);
+        }
+    }
+
+    // Format: GroupNumber_CourseType_CourseName (e.g., G01_TP_Compilation)
+    function buildClassifiedPrefix() {
+        saveData();
+        const parts = [
+            sanitizeFilePart(metadata.group),
+            sanitizeFilePart(metadata.courseType),
+            sanitizeFilePart(metadata.module)
+        ].filter(Boolean);
+        return parts.join('_');
+    }
+
+    function updateFilenamePreview() {
+        const parts = [
+            sanitizeFilePart(metaGroup.value),
+            sanitizeFilePart(metaCourseType.value),
+            sanitizeFilePart(metaModule.value)
+        ].filter(Boolean);
+        filenamePreview.textContent = parts.length
+            ? `${parts.join('_')}_${todayISO()}.xlsx`
+            : `Attendance_${todayISO()}.xlsx`;
+    }
+
+    function saveData() {
+        const specOpt = metaSpec.options[metaSpec.selectedIndex];
+        const semOpt = metaSemester.options[metaSemester.selectedIndex];
+        const modOpt = metaModule.options[metaModule.selectedIndex];
+
+        metadata.level = metaLevel.value.trim();
+        metadata.specId = metaSpec.value.trim();
+        metadata.specName = specOpt && metaSpec.value ? specOpt.textContent.trim() : '';
+        metadata.semesterId = metaSemester.value.trim();
+        metadata.semesterName = semOpt && metaSemester.value ? semOpt.textContent.trim() : '';
+        metadata.group = metaGroup.value.trim();
+        metadata.moduleId = modOpt && modOpt.dataset.nodeId ? modOpt.dataset.nodeId : '';
+        metadata.module = metaModule.value.trim();
+        metadata.courseType = metaCourseType.value.trim();
+        metadata.professor = metaProf.value.trim();
+
+        updateFilenamePreview();
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            students,
+            sessionDates,
+            metadata,
+            currentSession
+        }));
+        localStorage.setItem(EXPORT_KEY, lastExportAt ? lastExportAt.toString() : '');
+    }
+
+    function pushUndo() {
+        undoStack.push({
+            students: deepCopy(students),
+            sessionDates: deepCopy(sessionDates),
+            currentSession
+        });
+        if (undoStack.length > 30) undoStack.shift();
+        undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function popUndo() {
+        if (undoStack.length === 0) return;
+        const snap = undoStack.pop();
+        students = snap.students;
+        sessionDates = snap.sessionDates;
+        currentSession = Math.min(snap.currentSession, Math.max(0, sessionDates.length - 1));
+        saveData();
+        renderTable();
+        undoBtn.disabled = undoStack.length === 0;
+        showToast('تم التراجع بنجاح', 'success');
+    }
+
+    function showToast(msg, type = 'info') {
+        const t = document.createElement('div');
+        t.textContent = msg;
+        const bg = type === 'error' ? '#d64545' : type === 'success' ? '#1f9d55' : '#243b53';
+        t.style.cssText = `position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+            background:${bg};color:white;padding:10px 22px;border-radius:24px;font-weight:600;
+            z-index:300;box-shadow:0 6px 18px rgba(0,0,0,0.22);font-size:14px;`;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 2600);
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION (Empty student roster by default + Academic Tree loaded)
+    // =========================================================================
+    function initData() {
+        const savedTree = localStorage.getItem(TREE_STORAGE_KEY);
+        if (savedTree) {
+            try {
+                const parsedTree = JSON.parse(savedTree);
+                if (parsedTree && Array.isArray(parsedTree.nodes)) academicTree = parsedTree;
+            } catch (e) {}
+        }
+
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed && Array.isArray(parsed.students)) {
+                    students = parsed.students;
+                    sessionDates = Array.isArray(parsed.sessionDates) && parsed.sessionDates.length > 0
+                        ? parsed.sessionDates
+                        : [todayISO()];
+                    metadata = { ...metadata, ...(parsed.metadata || {}) };
+                    currentSession = Math.min(parsed.currentSession || 0, sessionDates.length - 1);
+
+                    const len = sessionDates.length;
+                    students.forEach((s, idx) => {
+                        if (!s.id) s.id = idx + 1;
+                        if (s.matricule === undefined) s.matricule = '';
+                        if (!Array.isArray(s.attendance) || s.attendance.length !== len) {
+                            const old = Array.isArray(s.attendance) ? s.attendance : [];
+                            s.attendance = Array.from({ length: len }, (_, i) => (old[i] === 1 || old[i] === 0) ? old[i] : -1);
+                        }
+                    });
+                } else {
+                    resetToEmpty();
+                }
+            } catch (e) {
+                resetToEmpty();
+            }
+        } else {
+            resetToEmpty();
+        }
+
+        syncFullTreeUI(metadata);
+        ensureOptionExists(metaGroup, metadata.group || '');
+        metaGroup.value = metadata.group || '';
+        metaProf.value = metadata.professor || '';
+
+        const exp = localStorage.getItem(EXPORT_KEY);
+        lastExportAt = exp ? Number(exp) : null;
+        saveData();
+    }
+
+    function resetToEmpty() {
+        students = [];
+        sessionDates = [todayISO()];
+        metadata = {
+            level: '',
+            specId: '',
+            specName: '',
+            semesterId: '',
+            semesterName: '',
+            group: '',
+            moduleId: '',
+            module: '',
+            courseType: '',
+            professor: ''
+        };
+        currentSession = 0;
+    }
+
+    // =========================================================================
+    // 7. RENDERING
+    // =========================================================================
+    function renderSessionSelector() {
+        sessionSelector.innerHTML = '';
+        for (let i = 0; i < sessionDates.length; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            const recorded = countRecordedInSession(i);
+            let icon = '';
+            if (students.length > 0 && recorded === students.length) icon = ' ✅';
+            else if (recorded > 0) icon = ' ⏳';
+            const dLabel = sessionDates[i] ? ` (${sessionDates[i]})` : '';
+            opt.textContent = `الحصة ${i + 1}${dLabel}${icon}`;
+            sessionSelector.appendChild(opt);
+        }
+        sessionSelector.value = currentSession;
+    }
+
+    function renderStats() {
+        let p = 0, a = 0, u = 0;
+        students.forEach(s => {
+            const st = s.attendance[currentSession];
+            if (st === 1) p++;
+            else if (st === 0) a++;
+            else u++;
+        });
+        document.getElementById('statTotal').textContent = students.length;
+        document.getElementById('statPresent').textContent = p;
+        document.getElementById('statAbsent').textContent = a;
+        document.getElementById('statUnrecorded').textContent = u;
+    }
+
+    function renderTable() {
+        tbody.innerHTML = '';
+        const dateStr = sessionDates[currentSession] || '';
+        activeSessionHeader.textContent = `الحصة ${currentSession + 1}` + (dateStr ? ` — ${dateStr}` : '');
+        sessionDate.value = dateStr;
+        renderSessionSelector();
+        renderStats();
+        undoBtn.disabled = undoStack.length === 0;
+        checkBackupReminder();
+
+        if (students.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <h2>القائمة فارغة حالياً</h2>
+                        <p>اختر المستوى والتخصص والفوج والمقياس أعلاه، ثم استورد قائمة الطلبة من Excel (PROGRES) أو JSON.</p>
+                        <div class="empty-actions">
+                            <button class="accent" onclick="document.getElementById('excelFileInput').click()">📥 استيراد قائمة Excel (PROGRES)</button>
+                            <button class="purple" onclick="document.getElementById('studentsJsonFileInput').click()">📂 استيراد قائمة الطلاب (JSON)</button>
+                            <button class="primary" onclick="document.getElementById('fullJsonFileInput').click()">📥 استيراد السجل الكامل (JSON)</button>
+                            <button class="secondary" onclick="openModal(null)">👤+ إضافة طالب يدوياً</button>
+                        </div>
+                    </td>
+                </tr>`;
+            return;
+        }
+
+        const statusVal = statusFilter.value;
+        const searchVal = searchInput.value.trim().toLowerCase();
+        const sortBy = sortSelector.value;
+
+        let filtered = students.filter(s => {
+            const st = s.attendance[currentSession];
+            if (statusVal !== 'all' && Number(statusVal) !== st) return false;
+            if (searchVal) {
+                const hay = `${s.id} ${s.matricule} ${s.lastName} ${s.firstName}`.toLowerCase();
+                if (!hay.includes(searchVal)) return false;
+            }
+            return true;
+        });
+
+        if (sortBy === 'id') filtered.sort((a, b) => a.id - b.id);
+        else if (sortBy === 'alpha') filtered.sort((a, b) => a.lastName.localeCompare(b.lastName, ['ar', 'fr', 'en']));
+        else if (sortBy === 'matricule') filtered.sort((a, b) => String(a.matricule).localeCompare(String(b.matricule)));
+        else if (sortBy === 'absences') filtered.sort((a, b) => calculateAbsences(b) - calculateAbsences(a));
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-state"><p>لا توجد نتائج مطابقة لخيارات البحث أو التصفية الحالية.</p></td></tr>`;
+            return;
+        }
+
+        filtered.forEach(student => {
+            const state = student.attendance[currentSession];
+            const tr = document.createElement('tr');
+            tr.className = state === 1 ? 'is-present' : state === 0 ? 'is-absent' : 'is-unrecorded';
+
+            tr.addEventListener('click', (e) => {
+                if (e.target.closest('.actions-cell')) return;
+                pushUndo();
+                const cur = student.attendance[currentSession];
+                student.attendance[currentSession] = cur === -1 ? 1 : cur === 1 ? 0 : -1;
+                saveData();
+                renderTable();
+            });
+
+            const statusText = state === 1 ? 'حاضر' : state === 0 ? 'غائب' : 'غير مسجل';
+            const statusClass = state === 1 ? 'present' : state === 0 ? 'absent' : 'unrecorded';
+
+            tr.innerHTML = `
+                <td class="sticky-col id-col">${student.id}</td>
+                <td class="mat-col">${escapeHtml(student.matricule || '—')}</td>
+                <td class="sticky-col name-col">${escapeHtml(student.lastName)} ${escapeHtml(student.firstName)}</td>
+                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td><strong>${calculateAbsences(student)}</strong></td>
+                <td>${calculatePresent(student)}</td>
+                <td class="actions-cell actions-col">
+                    <button class="icon-btn edit-btn" title="تعديل الطالب">✏️</button>
+                    <button class="icon-btn danger delete-btn" title="حذف الطالب">🗑️</button>
+                </td>
+            `;
+
+            tr.querySelector('.edit-btn').addEventListener('click', (e) => { e.stopPropagation(); openModal(student.id); });
+            tr.querySelector('.delete-btn').addEventListener('click', (e) => { e.stopPropagation(); deleteStudent(student.id); });
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    // =========================================================================
+    // 8. DYNAMIC SESSION MANAGEMENT (1, 2, 3...)
+    // =========================================================================
+    function addSession() {
+        pushUndo();
+        const newIdx = sessionDates.length;
+        sessionDates.push(todayISO());
+        students.forEach(s => s.attendance.push(-1));
+        currentSession = newIdx;
+        saveData();
+        renderTable();
+        showToast(`تمت إضافة الحصة ${newIdx + 1}`, 'success');
+    }
+
+    function removeCurrentSession() {
+        if (sessionDates.length <= 1) {
+            showToast('يجب أن تبقى حصة واحدة على الأقل.', 'error');
+            return;
+        }
+        const recorded = countRecordedInSession(currentSession);
+        let msg = `⚠️ حذف الحصة رقم ${currentSession + 1} (${sessionDates[currentSession] || ''})؟`;
+        if (recorded > 0) msg += `\nتحتوي هذه الحصة على ${recorded} تسجيلاً وسيتم حذفها.`;
+        if (!confirm(msg)) return;
+
+        pushUndo();
+        const removedNum = currentSession + 1;
+        sessionDates.splice(currentSession, 1);
+        students.forEach(s => s.attendance.splice(currentSession, 1));
+        if (currentSession >= sessionDates.length) currentSession = sessionDates.length - 1;
+        saveData();
+        renderTable();
+        showToast(`تم حذف الحصة ${removedNum}`, 'success');
+    }
+
+    // =========================================================================
+    // 9. BULK ATTENDANCE ACTIONS
+    // =========================================================================
+    function markAll(value) {
+        if (!students.length) { showToast('القائمة فارغة', 'info'); return; }
+        const recorded = countRecordedInSession(currentSession);
+        if (recorded > 0) {
+            const label = value === 1 ? 'حاضر' : 'غائب';
+            if (!confirm(`تعيين جميع الطلبة (${students.length}) كـ "${label}" في الحصة ${currentSession + 1}؟\nسيتم استبدال ${recorded} تسجيلاً حالياً.`)) return;
+        }
+        pushUndo();
+        students.forEach(s => { s.attendance[currentSession] = value; });
+        saveData();
+        renderTable();
+        showToast(value === 1 ? 'تم تسجيل الجميع حاضرين' : 'تم تسجيل الجميع غائبين', 'success');
+    }
+
+    function resetSession() {
+        const recorded = countRecordedInSession(currentSession);
+        if (recorded === 0) { showToast('الحصة فارغة بالفعل', 'info'); return; }
+        if (!confirm(`إعادة تصفير الحصة ${currentSession + 1} (مسح ${recorded} تسجيلاً)؟`)) return;
+        pushUndo();
+        students.forEach(s => { s.attendance[currentSession] = -1; });
+        saveData();
+        renderTable();
+        showToast('تم تصفير الحصة', 'success');
+    }
+
+    function copyPreviousSession() {
+        if (currentSession === 0) { showToast('لا توجد حصة سابقة للنسخ منها', 'error'); return; }
+        if (!students.length) { showToast('القائمة فارغة', 'info'); return; }
+        const prev = currentSession - 1;
+        const recorded = countRecordedInSession(currentSession);
+        if (recorded > 0 && !confirm(`استبدال بيانات الحصة ${currentSession + 1} بنسخة من الحصة ${prev + 1}؟`)) return;
+        pushUndo();
+        students.forEach(s => { s.attendance[currentSession] = s.attendance[prev]; });
+        saveData();
+        renderTable();
+        showToast(`تم نسخ حضور الحصة ${prev + 1}`, 'success');
+    }
+
+    // =========================================================================
+    // 10. STUDENT CRUD
+    // =========================================================================
+    function nextAvailableId() {
+        return students.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0) + 1;
+    }
+
+    function openModal(id = null) {
+        editingId = id;
+        modalError.textContent = '';
+        if (id === null) {
+            modalTitle.textContent = 'إضافة طالب جديد';
+            modalMatricule.value = '';
+            modalLastName.value = '';
+            modalFirstName.value = '';
+        } else {
+            const s = students.find(x => x.id === id);
+            if (!s) return;
+            modalTitle.textContent = `تعديل بيانات الطالب #${id}`;
+            modalMatricule.value = s.matricule || '';
+            modalLastName.value = s.lastName;
+            modalFirstName.value = s.firstName;
+        }
+        modal.classList.add('show');
+        modalLastName.focus();
+    }
+
+    function closeModal() {
+        modal.classList.remove('show');
+        editingId = null;
+        modalError.textContent = '';
+    }
+
+    function saveModal() {
+        const matricule = modalMatricule.value.trim();
+        const lastName = modalLastName.value.trim();
+        const firstName = modalFirstName.value.trim();
+
+        if (!lastName || !firstName) {
+            modalError.textContent = 'الرجاء إدخال اللقب (Nom) والاسم (Prénom).';
+            return;
+        }
+        const dup = students.find(s =>
+            s.id !== editingId &&
+            ((matricule && s.matricule === matricule) ||
+             (s.lastName.toLowerCase() === lastName.toLowerCase() && s.firstName.toLowerCase() === firstName.toLowerCase()))
+        );
+        if (dup) {
+            modalError.textContent = `تنبيه: يوجد طالب مطابق (رقم ${dup.id} - ${dup.lastName} ${dup.firstName}).`;
+            return;
+        }
+
+        pushUndo();
+        if (editingId === null) {
+            students.push({
+                id: nextAvailableId(),
+                matricule,
+                lastName,
+                firstName,
+                attendance: new Array(sessionDates.length).fill(-1)
+            });
+            showToast('تمت إضافة الطالب', 'success');
+        } else {
+            const s = students.find(x => x.id === editingId);
+            s.matricule = matricule;
+            s.lastName = lastName;
+            s.firstName = firstName;
+            showToast('تم تحديث بيانات الطالب', 'success');
+        }
+        saveData();
+        closeModal();
+        renderTable();
+    }
+
+    function deleteStudent(id) {
+        const s = students.find(x => x.id === id);
+        if (!s) return;
+        if (!confirm(`حذف الطالب "${s.lastName} ${s.firstName}" (رقم ${id})؟`)) return;
+        pushUndo();
+        students = students.filter(x => x.id !== id);
+        saveData();
+        renderTable();
+        showToast('تم حذف الطالب', 'success');
+    }
+
+    function clearAllData() {
+        if (!students.length && sessionDates.length <= 1 && !metaModule.value && !metaGroup.value && !metaCourseType.value && !metaSpec.value) {
+            showToast('البيانات فارغة بالفعل', 'info');
+            return;
+        }
+        if (!confirm('⚠️ سيتم مسح جميع الطلبة والحصص والعودة إلى قائمة فارغة. هل أنت متأكد؟')) return;
+        pushUndo();
+        resetToEmpty();
+        syncFullTreeUI(metadata);
+        metaGroup.value = '';
+        metaProf.value = '';
+        saveData();
+        renderTable();
+        showToast('تم مسح جميع البيانات', 'success');
+    }
+
+    // =========================================================================
+    // 11. ZERO-DEPENDENCY PURE-JS ZIP & PROGRES .XLSX PARSER + GENERATOR
+    // =========================================================================
+    async function inflateRaw(uint8) {
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(uint8);
+        writer.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        return new Uint8Array(buf);
+    }
+
+    async function readZipEntries(arrayBuffer) {
+        const view = new DataView(arrayBuffer);
+        const bytes = new Uint8Array(arrayBuffer);
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) {
+                eocdOffset = i;
+                break;
+            }
+        }
+        if (eocdOffset === -1) throw new Error('Not a valid ZIP/XLSX archive');
+
+        const totalEntries = view.getUint16(eocdOffset + 10, true);
+        let cdOffset = view.getUint32(eocdOffset + 16, true);
+        const decoder = new TextDecoder('utf-8');
+        const entries = {};
+
+        for (let i = 0; i < totalEntries; i++) {
+            if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+            const method = view.getUint16(cdOffset + 10, true);
+            const compSize = view.getUint32(cdOffset + 20, true);
+            const nameLen = view.getUint16(cdOffset + 28, true);
+            const extraLen = view.getUint16(cdOffset + 30, true);
+            const commentLen = view.getUint16(cdOffset + 32, true);
+            const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+            const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+            cdOffset += 46 + nameLen + extraLen + commentLen;
+
+            const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+            const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+            const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+            const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+            if (method === 0) {
+                entries[name] = compData;
+            } else if (method === 8) {
+                entries[name] = await inflateRaw(compData);
+            }
+        }
+        return entries;
+    }
+
+    function colLettersToIndex(letters) {
+        let col = 0;
+        for (let i = 0; i < letters.length; i++) {
+            col = col * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return col - 1;
+    }
+
+    async function parseProgresWorkbook(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const isZip = bytes[0] === 0x50 && bytes[1] === 0x4B;
+
+        if (!isZip) {
+            const text = new TextDecoder('utf-8').decode(bytes);
+            if (text.includes('<table') || text.includes('<tr')) {
+                const doc = new DOMParser().parseFromString(text, 'text/html');
+                const rows = Array.from(doc.querySelectorAll('tr')).map(tr =>
+                    Array.from(tr.querySelectorAll('td,th')).map(td => td.textContent.trim())
+                );
+                return { rows, extractedMeta: {} };
+            } else {
+                const sep = text.includes(';') ? ';' : ',';
+                const rows = text.split(/\r?\n/).map(line =>
+                    line.split(sep).map(c => c.replace(/^"|"$/g, '').trim())
+                );
+                return { rows, extractedMeta: {} };
+            }
+        }
+
+        const entries = await readZipEntries(arrayBuffer);
+        const decoder = new TextDecoder('utf-8');
+        const parser = new DOMParser();
+
+        const sharedStrings = [];
+        if (entries['xl/sharedStrings.xml']) {
+            const ssXml = parser.parseFromString(decoder.decode(entries['xl/sharedStrings.xml']), 'application/xml');
+            const siNodes = ssXml.getElementsByTagName('si');
+            for (let i = 0; i < siNodes.length; i++) {
+                const tNodes = siNodes[i].getElementsByTagName('t');
+                let combined = '';
+                for (let j = 0; j < tNodes.length; j++) combined += tNodes[j].textContent || '';
+                sharedStrings.push(combined);
+            }
+        }
+
+        const extractedMeta = {};
+        const drawingKeys = Object.keys(entries).filter(k => k.startsWith('xl/drawings/drawing') && k.endsWith('.xml'));
+        for (const dk of drawingKeys) {
+            const dXml = parser.parseFromString(decoder.decode(entries[dk]), 'application/xml');
+            const allText = Array.from(dXml.getElementsByTagName('*'))
+                .filter(el => el.localName === 't' && el.textContent.trim())
+                .map(el => el.textContent.trim());
+            for (const txt of allText) {
+                if (/groupe\s*:/i.test(txt)) extractedMeta.group = txt.replace(/groupe\s*:/i, '').trim();
+                if (/^\d+\s*[A-Z]{2,}\s*:/i.test(txt) || /module\s*:/i.test(txt)) {
+                    extractedMeta.module = txt.replace(/module\s*:/i, '').trim();
+                }
+            }
+        }
+
+        const sheetKey = entries['xl/worksheets/sheet1.xml']
+            ? 'xl/worksheets/sheet1.xml'
+            : Object.keys(entries).find(k => k.startsWith('xl/worksheets/sheet') && k.endsWith('.xml'));
+        if (!sheetKey) throw new Error('No worksheet found in XLSX');
+
+        const sheetXml = parser.parseFromString(decoder.decode(entries[sheetKey]), 'application/xml');
+        const rowNodes = sheetXml.getElementsByTagName('row');
+        const rows = [];
+
+        for (let i = 0; i < rowNodes.length; i++) {
+            const rowNode = rowNodes[i];
+            const rowIdx = parseInt(rowNode.getAttribute('r') || (i + 1), 10) - 1;
+            const rowArr = [];
+            const cellNodes = rowNode.getElementsByTagName('c');
+
+            for (let j = 0; j < cellNodes.length; j++) {
+                const c = cellNodes[j];
+                const ref = c.getAttribute('r') || '';
+                const colMatch = ref.match(/^([A-Z]+)/);
+                const colIdx = colMatch ? colLettersToIndex(colMatch[1]) : j;
+                const type = c.getAttribute('t');
+
+                let val = '';
+                if (type === 'inlineStr') {
+                    const tNodes = c.getElementsByTagName('t');
+                    for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
+                } else {
+                    const vNode = c.getElementsByTagName('v')[0];
+                    if (vNode) {
+                        const raw = vNode.textContent;
+                        if (type === 's') {
+                            val = sharedStrings[parseInt(raw, 10)] ?? '';
+                        } else {
+                            val = raw;
+                        }
+                    }
+                }
+                rowArr[colIdx] = String(val).trim();
+            }
+            rows[rowIdx] = rowArr;
+        }
+
+        return { rows, extractedMeta };
+    }
+
+    function extractStudentsFromRows(rows) {
+        let headerRowIdx = -1;
+        let colMap = { id: -1, bacYear: -1, matricule: -1, lastName: -1, firstName: -1 };
+
+        for (let r = 0; r < Math.min(rows.length, 30); r++) {
+            const row = rows[r];
+            if (!row) continue;
+            const norm = row.map(c => (c || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
+
+            const nomIdx = norm.findIndex(c => c === 'nom' || c === 'last name' || c === 'lastname' || c === 'اللقب');
+            const prenomIdx = norm.findIndex(c => c === 'prenom' || c === 'first name' || c === 'firstname' || c === 'الاسم');
+            const matIdx = norm.findIndex(c => c.includes('matricule') || c.includes('رقم التسجيل') || c === 'id');
+            const numIdx = norm.findIndex(c => c === 'n°' || c === 'n' || c === 'no' || c === 'الرقم' || c === '#');
+
+            if (nomIdx !== -1 && prenomIdx !== -1) {
+                headerRowIdx = r;
+                colMap.lastName = nomIdx;
+                colMap.firstName = prenomIdx;
+                colMap.matricule = matIdx;
+                colMap.id = numIdx !== -1 ? numIdx : 0;
+
+                if (matIdx > 1 && (!norm[matIdx - 1] || norm[matIdx - 1] === '')) {
+                    colMap.bacYear = matIdx - 1;
+                }
+                break;
+            }
+        }
+
+        const startRow = headerRowIdx !== -1 ? headerRowIdx + 1 : 0;
+        if (headerRowIdx === -1) {
+            colMap = { id: 0, bacYear: -1, matricule: 1, lastName: 2, firstName: 3 };
+        }
+
+        const parsedStudents = [];
+        for (let r = startRow; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row) continue;
+
+            const lastName = (row[colMap.lastName] || '').trim();
+            const firstName = (row[colMap.firstName] || '').trim();
+            if (!lastName && !firstName) continue;
+            if (/^nom$/i.test(lastName) && /^pr[eé]nom$/i.test(firstName)) continue;
+
+            const rawId = parseInt(row[colMap.id], 10);
+            const id = !isNaN(rawId) && rawId > 0 ? rawId : (parsedStudents.length + 1);
+
+            let matricule = colMap.matricule !== -1 ? (row[colMap.matricule] || '').trim() : '';
+            if (colMap.bacYear !== -1 && row[colMap.bacYear]) {
+                const yr = String(row[colMap.bacYear]).replace(/\.0$/, '').trim();
+                if (yr && matricule && !matricule.startsWith(yr)) {
+                    matricule = `${yr} ${matricule}`;
+                }
+            }
+
+            parsedStudents.push({ id, matricule, lastName, firstName });
+        }
+
+        return parsedStudents;
+    }
+
+    // =========================================================================
+    // 12. REAL .XLSX EXPORT GENERATOR (Zero-dependency ZIP + OpenXML with RTL)
+    // =========================================================================
+    function crc32(buf) {
+        let table = crc32.table;
+        if (!table) {
+            table = crc32.table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                table[i] = c;
+            }
+        }
+        let crc = -1;
+        for (let i = 0; i < buf.length; i++) crc = (crc >>> 8) ^ table[(crc ^ buf[i]) & 0xFF];
+        return (crc ^ -1) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+        const encoder = new TextEncoder();
+        const fileParts = [];
+        const centralDir = [];
+        let offset = 0;
+
+        for (const f of files) {
+            const nameBytes = encoder.encode(f.name);
+            const dataBytes = typeof f.content === 'string' ? encoder.encode(f.content) : f.content;
+            const crc = crc32(dataBytes);
+
+            const local = new ArrayBuffer(30 + nameBytes.length);
+            const lv = new DataView(local);
+            lv.setUint32(0, 0x04034b50, true);
+            lv.setUint16(4, 20, true);
+            lv.setUint16(6, 0x0800, true);
+            lv.setUint16(8, 0, true);
+            lv.setUint16(10, 0, true);
+            lv.setUint16(12, 0, true);
+            lv.setUint32(14, crc, true);
+            lv.setUint32(18, dataBytes.length, true);
+            lv.setUint32(22, dataBytes.length, true);
+            lv.setUint16(26, nameBytes.length, true);
+            lv.setUint16(28, 0, true);
+            new Uint8Array(local).set(nameBytes, 30);
+
+            fileParts.push(new Uint8Array(local), dataBytes);
+
+            const cd = new ArrayBuffer(46 + nameBytes.length);
+            const cv = new DataView(cd);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0x0800, true);
+            cv.setUint16(10, 0, true);
+            cv.setUint16(12, 0, true);
+            cv.setUint16(14, 0, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, dataBytes.length, true);
+            cv.setUint32(24, dataBytes.length, true);
+            cv.setUint16(28, nameBytes.length, true);
+            cv.setUint16(30, 0, true);
+            cv.setUint16(32, 0, true);
+            cv.setUint16(34, 0, true);
+            cv.setUint16(36, 0, true);
+            cv.setUint32(38, 0, true);
+            cv.setUint32(42, offset, true);
+            new Uint8Array(cd).set(nameBytes, 46);
+            centralDir.push(new Uint8Array(cd));
+
+            offset += local.byteLength + dataBytes.length;
+        }
+
+        const cdSize = centralDir.reduce((s, a) => s + a.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...fileParts, ...centralDir, new Uint8Array(eocd)], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+    }
+
+    function indexToColLetters(idx) {
+        let s = '';
+        let n = idx + 1;
+        while (n > 0) {
+            const rem = (n - 1) % 26;
+            s = String.fromCharCode(65 + rem) + s;
+            n = Math.floor((n - 1) / 26);
+        }
+        return s;
+    }
+
+    function xmlEscape(val) {
+        return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function generateXlsxBlob(sheetName, gridRows, headerRowIndex = 0) {
+        let rowsXml = '';
+        gridRows.forEach((row, rIdx) => {
+            const rNum = rIdx + 1;
+            const isHeader = rIdx === headerRowIndex;
+            const styleAttr = isHeader ? ' s="1"' : (rIdx < headerRowIndex ? ' s="2"' : '');
+            let cellsXml = '';
+            row.forEach((val, cIdx) => {
+                if (val === undefined || val === null || val === '') return;
+                const ref = `${indexToColLetters(cIdx)}${rNum}`;
+                if (typeof val === 'number' && !isNaN(val)) {
+                    cellsXml += `<c r="${ref}"${styleAttr}><v>${val}</v></c>`;
+                } else {
+                    cellsXml += `<c r="${ref}" t="inlineStr"${styleAttr}><is><t>${xmlEscape(val)}</t></is></c>`;
+                }
+            });
+            rowsXml += `<row r="${rNum}">${cellsXml}</row>`;
+        });
+
+        const colWidths = (gridRows[headerRowIndex] || []).map((_, idx) => {
+            const w = idx === 0 ? 8 : idx === 1 ? 18 : idx <= 3 ? 22 : 15;
+            return `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`;
+        }).join('');
+
+        const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>
+  <cols>${colWidths}</cols>
+  <sheetData>${rowsXml}</sheetData>
+</worksheet>`;
+
+        const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="3">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E3A5F"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border/>
+    <border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border>
+  </borders>
+  <cellXfs count="3">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" applyFont="1"/>
+  </cellXfs>
+</styleSheet>`;
+
+        const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+        const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+        const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+        const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="${xmlEscape(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+        return buildZipBlob([
+            { name: '[Content_Types].xml', content: contentTypes },
+            { name: '_rels/.rels', content: rels },
+            { name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+            { name: 'xl/workbook.xml', content: workbook },
+            { name: 'xl/styles.xml', content: stylesXml },
+            { name: 'xl/worksheets/sheet1.xml', content: sheetXml }
+        ]);
+    }
+
+    // =========================================================================
+    // 13. IMPORT & EXPORT WORKFLOWS (Classified filenames: Group_Type_Course)
+    // =========================================================================
+    function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
+    }
+
+    function openRosterImportModal(parsedStudents, extractedMeta, sourceLabel) {
+        pendingImportData = { students: parsedStudents, meta: extractedMeta };
+        const metaSummary = [
+            extractedMeta.module ? `المقياس: ${extractedMeta.module}` : '',
+            extractedMeta.group ? `الفوج: ${extractedMeta.group}` : ''
+        ].filter(Boolean).join(' | ');
+
+        importModalDesc.innerHTML =
+            `تمت قراءة <strong>${parsedStudents.length}</strong> طالباً بنجاح من <strong>${escapeHtml(sourceLabel)}</strong>.` +
+            (metaSummary ? `<br><span style="color:#1f9d55;font-weight:bold;">${escapeHtml(metaSummary)}</span>` : '') +
+            `<br><br>اختر طريقة الاستيراد:`;
+        importSessionCount.value = Math.max(1, sessionDates.length);
+
+        document.getElementById('importMergeBtn').style.display = students.length > 0 ? 'inline-flex' : 'none';
+        importModal.classList.add('show');
+    }
+
+    // A. Import PROGRES Excel File
+    async function handleExcelUpload(file) {
+        try {
+            const buf = await file.arrayBuffer();
+            const { rows, extractedMeta } = await parseProgresWorkbook(buf);
+            const parsedStudents = extractStudentsFromRows(rows);
+
+            if (!parsedStudents.length) {
+                showToast('لم يتم العثور على بيانات طلبة صالحة داخل الملف', 'error');
+                return;
+            }
+            openRosterImportModal(parsedStudents, extractedMeta, file.name);
+        } catch (err) {
+            console.error(err);
+            showToast('خطأ في قراءة ملف Excel: ' + err.message, 'error');
+        }
+    }
+
+    // B. Import Student Roster JSON File
+    function handleStudentsJsonUpload(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                let rawList = Array.isArray(parsed) ? parsed : (parsed.students || parsed.roster || parsed.data);
+                if (!Array.isArray(rawList) || !rawList.length) {
+                    throw new Error('لم يتم العثور على مصفوفة طلبة صالحة داخل ملف JSON');
+                }
+
+                const parsedStudents = rawList.map((item, idx) => {
+                    if (Array.isArray(item)) {
+                        if (item.length >= 4) {
+                            return { id: Number(item[0]) || (idx + 1), matricule: String(item[1] || '').trim(), lastName: String(item[2] || '').trim(), firstName: String(item[3] || '').trim() };
+                        }
+                        return { id: Number(item[0]) || (idx + 1), matricule: '', lastName: String(item[1] || '').trim(), firstName: String(item[2] || '').trim() };
+                    }
+                    return {
+                        id: Number(item.id || item.n || item['N°']) || (idx + 1),
+                        matricule: String(item.matricule || item.Matricule || '').trim(),
+                        lastName: String(item.lastName || item.nom || item.Nom || item['اللقب'] || '').trim(),
+                        firstName: String(item.firstName || item.prenom || item.Prénom || item['الاسم'] || '').trim()
+                    };
+                }).filter(s => s.lastName || s.firstName);
+
+                if (!parsedStudents.length) {
+                    throw new Error('قائمة الطلبة فارغة');
+                }
+
+                openRosterImportModal(parsedStudents, parsed.metadata || {}, file.name);
+            } catch (err) {
+                console.error(err);
+                showToast('خطأ في استيراد قائمة الطلبة JSON: ' + err.message, 'error');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function applyRosterImport(mode) {
+        if (!pendingImportData) return;
+        const { students: incoming, meta } = pendingImportData;
+        pushUndo();
+
+        if (meta.module && (!metaModule.value.trim() || mode === 'replace')) {
+            const matched = matchModuleInTree(meta.module);
+            if (!matched) {
+                populateModules(meta.module);
+                populateCourseTypes(metaCourseType.value);
+            }
+        }
+        if (meta.group && (!metaGroup.value.trim() || mode === 'replace')) {
+            const normGrp = meta.group.replace(/^groupe\s*0*(\d+)$/i, (_, n) => 'G' + n.padStart(2, '0'));
+            ensureOptionExists(metaGroup, normGrp);
+            metaGroup.value = normGrp;
+        }
+        if (meta.courseType && (!metaCourseType.value.trim() || mode === 'replace')) {
+            populateCourseTypes(meta.courseType);
+        }
+        if (meta.professor && (!metaProf.value.trim() || mode === 'replace')) metaProf.value = meta.professor;
+
+        if (mode === 'replace') {
+            const count = Math.max(1, parseInt(importSessionCount.value, 10) || 1);
+            sessionDates = Array.from({ length: count }, (_, i) => i === 0 ? todayISO() : defaultDateForSession(i));
+            students = incoming.map((s, idx) => ({
+                id: s.id || (idx + 1),
+                matricule: s.matricule || '',
+                lastName: s.lastName,
+                firstName: s.firstName,
+                attendance: new Array(count).fill(-1)
+            }));
+            currentSession = 0;
+            showToast(`تم تحميل قائمة ${students.length} طالباً بنجاح`, 'success');
+        } else {
+            let added = 0;
+            incoming.forEach(inc => {
+                const exists = students.some(s =>
+                    (inc.matricule && s.matricule === inc.matricule) ||
+                    (s.lastName.toLowerCase() === inc.lastName.toLowerCase() &&
+                     s.firstName.toLowerCase() === inc.firstName.toLowerCase())
+                );
+                if (!exists) {
+                    students.push({
+                        id: nextAvailableId(),
+                        matricule: inc.matricule || '',
+                        lastName: inc.lastName,
+                        firstName: inc.firstName,
+                        attendance: new Array(sessionDates.length).fill(-1)
+                    });
+                    added++;
+                }
+            });
+            showToast(`تمت إضافة ${added} طالباً جديداً (تجاهل المكرر)`, 'success');
+        }
+
+        pendingImportData = null;
+        importModal.classList.remove('show');
+        saveData();
+        renderTable();
+    }
+
+    // C. Export Clean Student Roster JSON -> Group_CourseType_CourseName_students_list_YYYY-MM-DD.json
+    function exportStudentsOnlyJson() {
+        if (!students.length) {
+            showToast('القائمة فارغة — لا يوجد طلبة لتصديرهم', 'error');
+            return;
+        }
+        saveData();
+        const roster = {
+            type: 'student_roster',
+            exportedAt: new Date().toISOString(),
+            metadata: { ...metadata },
+            students: students.map(s => ({
+                id: s.id,
+                matricule: s.matricule,
+                lastName: s.lastName,
+                firstName: s.firstName
+            }))
+        };
+        const blob = new Blob([JSON.stringify(roster, null, 2)], { type: 'application/json' });
+        const prefix = buildClassifiedPrefix();
+        const fileName = prefix ? `${prefix}_students_list_${todayISO()}.json` : `students_list_${todayISO()}.json`;
+        triggerDownload(blob, fileName);
+        showToast(`تم تصدير: ${fileName}`, 'success');
+    }
+
+    // D. Export Full Attendance JSON -> Group_CourseType_CourseName_attendance_YYYY-MM-DD.json
+    function exportFullJson() {
+        if (!students.length) {
+            showToast('القائمة فارغة — لا توجد بيانات لتصديرها', 'error');
+            return;
+        }
+        saveData();
+        const sessionsSummary = sessionDates.map((date, idx) => {
+            const presentList = students
+                .filter(s => s.attendance[idx] === 1)
+                .map(s => ({ id: s.id, matricule: s.matricule, lastName: s.lastName, firstName: s.firstName }));
+            const absentList = students
+                .filter(s => s.attendance[idx] === 0)
+                .map(s => ({ id: s.id, matricule: s.matricule, lastName: s.lastName, firstName: s.firstName }));
+
+            return {
+                sessionNumber: idx + 1,
+                date: date || '',
+                presentCount: presentList.length,
+                absentCount: absentList.length,
+                unrecordedCount: students.length - presentList.length - absentList.length,
+                presentStudents: presentList,
+                absentStudents: absentList
+            };
+        });
+
+        const payload = {
+            schemaVersion: 6,
+            type: 'full_attendance_record',
+            exportedAt: new Date().toISOString(),
+            activeSession: currentSession + 1,
+            metadata: { ...metadata },
+            sessionDates,
+            sessionsSummary,
+            students
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const prefix = buildClassifiedPrefix();
+        const fileName = prefix ? `${prefix}_attendance_${todayISO()}.json` : `attendance_${todayISO()}.json`;
+        triggerDownload(blob, fileName);
+        lastExportAt = Date.now();
+        saveData();
+        checkBackupReminder();
+        showToast(`تم تصدير: ${fileName}`, 'success');
+    }
+
+    // E. Import Full Attendance JSON
+    function handleFullJsonUpload(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                let incomingStudents = Array.isArray(parsed) ? parsed : parsed.students;
+                if (!Array.isArray(incomingStudents) || !incomingStudents.length) {
+                    throw new Error('لا توجد بيانات طلبة في الملف');
+                }
+
+                if (parsed.type === 'student_roster' || !Array.isArray(incomingStudents[0].attendance)) {
+                    handleStudentsJsonUpload(file);
+                    return;
+                }
+
+                let incomingDates = Array.isArray(parsed.sessionDates) && parsed.sessionDates.length > 0
+                    ? parsed.sessionDates
+                    : Array.from({ length: incomingStudents[0].attendance.length || 1 }, (_, i) => defaultDateForSession(i));
+
+                const len = incomingDates.length;
+                const normalized = incomingStudents.map((s, idx) => ({
+                    id: s.id || (idx + 1),
+                    matricule: s.matricule || '',
+                    lastName: s.lastName || '',
+                    firstName: s.firstName || '',
+                    attendance: Array.from({ length: len }, (_, i) =>
+                        (s.attendance && (s.attendance[i] === 1 || s.attendance[i] === 0)) ? s.attendance[i] : -1
+                    )
+                }));
+
+                if (students.length > 0) {
+                    if (!confirm(`استعادة سجل كامل يحتوي على ${normalized.length} طالباً و ${len} حصة؟\nسيتم استبدال البيانات الحالية.`)) return;
+                }
+
+                pushUndo();
+                students = normalized;
+                sessionDates = incomingDates;
+                if (parsed.metadata) {
+                    metadata = { ...metadata, ...parsed.metadata };
+                    syncFullTreeUI(metadata);
+                    ensureOptionExists(metaGroup, metadata.group || '');
+                    metaGroup.value = metadata.group || '';
+                    metaProf.value = metadata.professor || '';
+                }
+                currentSession = Math.min((parsed.activeSession ? parsed.activeSession - 1 : 0), len - 1);
+                saveData();
+                renderTable();
+                showToast(`تم استيراد سجل ${students.length} طالباً و ${len} حصة بنجاح`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('ملف JSON غير صالح: ' + err.message, 'error');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // F. Export Session Present Students to Excel -> Group_CourseType_CourseName_Present_S1_YYYY-MM-DD.xlsx
+    function exportSessionPresentExcel() {
+        const presentStudents = students.filter(s => s.attendance[currentSession] === 1);
+        if (!presentStudents.length) {
+            showToast('لا يوجد أي طالب مسجل كـ "حاضر" في هذه الحصة!', 'error');
+            return;
+        }
+        const sNum = currentSession + 1;
+        const sDate = sessionDates[currentSession] || todayISO();
+        const mod = metaModule.value.trim();
+        const grp = metaGroup.value.trim();
+        const cType = metaCourseType.value.trim();
+        const spec = metadata.specName;
+
+        const grid = [
+            [`قائمة الحاضرين - الحصة ${sNum}`, `التاريخ: ${sDate}`, spec ? `التخصص: ${spec}` : '', mod ? `المقياس: ${mod}` : '', cType ? `النوع: ${cType}` : '', grp ? `الفوج: ${grp}` : ''],
+            [],
+            ['N°', 'Matricule', 'Nom (اللقب)', 'Prénom (الاسم)', 'الحالة']
+        ];
+
+        presentStudents.forEach((s, idx) => {
+            grid.push([idx + 1, s.matricule || '', s.lastName, s.firstName, 'حاضر (Present)']);
+        });
+
+        const blob = generateXlsxBlob(`Present_S${sNum}`, grid, 2);
+        const prefix = buildClassifiedPrefix();
+        const fileName = prefix ? `${prefix}_Present_S${sNum}_${sDate}.xlsx` : `Present_Session_${sNum}_${sDate}.xlsx`;
+        triggerDownload(blob, fileName);
+        showToast(`تم تصدير: ${fileName}`, 'success');
+    }
+
+    // G. Export Full Attendance Matrix to Excel -> Group_CourseType_CourseName_Attendance_Full_YYYY-MM-DD.xlsx
+    function exportFullAttendanceExcel() {
+        if (!students.length) { showToast('القائمة فارغة', 'error'); return; }
+        const mod = metaModule.value.trim();
+        const grp = metaGroup.value.trim();
+        const cType = metaCourseType.value.trim();
+        const spec = metadata.specName;
+
+        const header = ['N°', 'Matricule', 'Nom (اللقب)', 'Prénom (الاسم)'];
+        sessionDates.forEach((d, i) => header.push(`الحصة ${i + 1} (${d || ''})`));
+        header.push('إجمالي الحضور', 'إجمالي الغياب');
+
+        const grid = [
+            [spec ? `التخصص: ${spec}` : '', mod ? `المقياس: ${mod}` : 'سجل الحضور الشامل', cType ? `النوع: ${cType}` : '', grp ? `الفوج: ${grp}` : '', `تاريخ التصدير: ${todayISO()}`],
+            [],
+            header
+        ];
+
+        students.forEach(s => {
+            const row = [s.id, s.matricule || '', s.lastName, s.firstName];
+            s.attendance.forEach(v => row.push(v === 1 ? 'P' : v === 0 ? 'A' : ''));
+            row.push(calculatePresent(s), calculateAbsences(s));
+            grid.push(row);
+        });
+
+        const blob = generateXlsxBlob('Attendance_Full', grid, 2);
+        const prefix = buildClassifiedPrefix();
+        const fileName = prefix ? `${prefix}_Attendance_Full_${todayISO()}.xlsx` : `Attendance_Full_${todayISO()}.xlsx`;
+        triggerDownload(blob, fileName);
+        showToast(`تم تصدير: ${fileName}`, 'success');
+    }
+
+    // H. Optional: Load a different Faculty Tree JSON file dynamically
+    function handleTreeJsonUpload(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if (!parsed || !Array.isArray(parsed.nodes)) {
+                    throw new Error('ملف الشجرة لا يحتوي على مصفوفة nodes صالحة');
+                }
+                academicTree = { faculty: parsed.faculty || {}, nodes: parsed.nodes };
+                localStorage.setItem(TREE_STORAGE_KEY, JSON.stringify(academicTree));
+                syncFullTreeUI({});
+                saveData();
+                showToast(`تم تحديث شجرة التخصصات (${academicTree.faculty.name || file.name})`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('خطأ في قراءة ملف الشجرة: ' + err.message, 'error');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 14. BACKUP REMINDER & EVENT LISTENERS
+    // =========================================================================
+    function checkBackupReminder() {
+        if (!students.length) { backupBanner.style.display = 'none'; return; }
+        if (!lastExportAt) { backupBanner.style.display = 'block'; return; }
+        const days = (Date.now() - lastExportAt) / (1000 * 60 * 60 * 24);
+        backupBanner.style.display = days > 7 ? 'block' : 'none';
+    }
+
+    // Cascading Dropdown Events
+    metaLevel.addEventListener('change', () => {
+        populateSpecs();
+        populateSemesters();
+        populateModules();
+        populateCourseTypes();
+        saveData();
+    });
+    metaSpec.addEventListener('change', () => {
+        populateSemesters();
+        populateModules();
+        populateCourseTypes();
+        saveData();
+    });
+    metaSemester.addEventListener('change', () => {
+        populateModules();
+        populateCourseTypes();
+        saveData();
+    });
+    metaModule.addEventListener('change', () => {
+        populateCourseTypes(metaCourseType.value);
+        saveData();
+    });
+    metaGroup.addEventListener('change', saveData);
+    metaCourseType.addEventListener('change', saveData);
+    metaProf.addEventListener('input', saveData);
+
+    // Tree JSON loader
+    document.getElementById('importTreeJsonBtn').addEventListener('click', () => document.getElementById('treeJsonFileInput').click());
+    document.getElementById('treeJsonFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) handleTreeJsonUpload(f);
+        e.target.value = '';
+    });
+
+    sessionSelector.addEventListener('change', (e) => {
+        currentSession = parseInt(e.target.value, 10);
+        saveData();
+        renderTable();
+    });
+    sessionDate.addEventListener('change', (e) => {
+        pushUndo();
+        sessionDates[currentSession] = e.target.value;
+        saveData();
+        renderTable();
+    });
+    statusFilter.addEventListener('change', renderTable);
+    sortSelector.addEventListener('change', renderTable);
+    searchInput.addEventListener('input', renderTable);
+
+    document.getElementById('addSessionBtn').addEventListener('click', addSession);
+    document.getElementById('removeSessionBtn').addEventListener('click', removeCurrentSession);
+    document.getElementById('markAllPresentBtn').addEventListener('click', () => markAll(1));
+    document.getElementById('markAllAbsentBtn').addEventListener('click', () => markAll(0));
+    document.getElementById('resetSessionBtn').addEventListener('click', resetSession);
+    document.getElementById('copyPrevBtn').addEventListener('click', copyPreviousSession);
+    undoBtn.addEventListener('click', popUndo);
+    document.getElementById('clearAllBtn').addEventListener('click', clearAllData);
+
+    document.getElementById('addStudentBtn').addEventListener('click', () => openModal(null));
+    document.getElementById('modalCancelBtn').addEventListener('click', closeModal);
+    document.getElementById('modalSaveBtn').addEventListener('click', saveModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    document.getElementById('importCancelBtn').addEventListener('click', () => {
+        pendingImportData = null;
+        importModal.classList.remove('show');
+    });
+    document.getElementById('importReplaceBtn').addEventListener('click', () => applyRosterImport('replace'));
+    document.getElementById('importMergeBtn').addEventListener('click', () => applyRosterImport('merge'));
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (modal.classList.contains('show')) closeModal();
+            if (importModal.classList.contains('show')) { pendingImportData = null; importModal.classList.remove('show'); }
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !modal.classList.contains('show')) {
+            e.preventDefault();
+            popUndo();
+        }
+    });
+
+    // Excel buttons
+    document.getElementById('importExcelBtn').addEventListener('click', () => document.getElementById('excelFileInput').click());
+    document.getElementById('excelFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) handleExcelUpload(f);
+        e.target.value = '';
+    });
+    document.getElementById('exportPresentExcelBtn').addEventListener('click', exportSessionPresentExcel);
+    document.getElementById('exportAllExcelBtn').addEventListener('click', exportFullAttendanceExcel);
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    // Student Roster JSON buttons (Paired Import + Export)
+    document.getElementById('importStudentsJsonBtn').addEventListener('click', () => document.getElementById('studentsJsonFileInput').click());
+    document.getElementById('studentsJsonFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) handleStudentsJsonUpload(f);
+        e.target.value = '';
+    });
+    document.getElementById('exportStudentsJsonBtn').addEventListener('click', exportStudentsOnlyJson);
+
+    // Full Attendance JSON buttons (Paired Import + Export)
+    document.getElementById('importFullJsonBtn').addEventListener('click', () => document.getElementById('fullJsonFileInput').click());
+    document.getElementById('fullJsonFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) handleFullJsonUpload(f);
+        e.target.value = '';
+    });
+    document.getElementById('exportFullJsonBtn').addEventListener('click', exportFullJson);
+    document.getElementById('bannerBackupBtn').addEventListener('click', exportFullJson);
+
+    // =========================================================================
+    // 15. START APP
+    // =========================================================================
+    initData();
+    renderTable();
+</script>
+</body>
+</html>

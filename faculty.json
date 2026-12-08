@@ -1,0 +1,784 @@
+{
+  "faculty": {
+    "id": 1587,
+    "code": "6_14",
+    "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي"
+  },
+  "nodes": [
+    {
+      "id": 1587,
+      "parent_id": null,
+      "type": "faculty",
+      "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي",
+      "code": "6_14",
+      "order": 0
+    },
+    {
+      "id": 1588,
+      "parent_id": 1587,
+      "type": "branch",
+      "level_name": "الميدان",
+      "code": "1",
+      "name": "رياضيات وإعلام آلي",
+      "order": 1
+    },
+    {
+      "id": 1589,
+      "parent_id": 1588,
+      "type": "branch",
+      "level_name": "الشعبة",
+      "code": "1",
+      "name": "إعلام آلي",
+      "order": 1
+    },
+    {
+      "id": 1590,
+      "parent_id": 1589,
+      "type": "branch",
+      "level_name": "التخصص",
+      "code": "1",
+      "name": "نظم معلوماتية (L)",
+      "order": 1
+    },
+    {
+      "id": 1591,
+      "parent_id": 1590,
+      "type": "branch",
+      "level_name": "السلك",
+      "code": "L",
+      "name": "السلك L",
+      "order": 1
+    },
+    {
+      "id": 1592,
+      "parent_id": 1591,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "5",
+      "name": "السداسي 5",
+      "order": 1
+    },
+    {
+      "id": 1593,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Compilation",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "compilation",
+      "order": 1
+    },
+    {
+      "id": 1594,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Economie numérique et veille stratégique",
+      "types": [
+        "أعمال موجهة"
+      ],
+      "key": "economie numérique et veille stratégique",
+      "order": 2
+    },
+    {
+      "id": 1595,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Génie Logiciel 2",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "génie logiciel 2",
+      "order": 3
+    },
+    {
+      "id": 1596,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "IHM",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "ihm",
+      "order": 4
+    },
+    {
+      "id": 1597,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Probabilités et statistiques",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "probabilités et statistiques",
+      "order": 5
+    },
+    {
+      "id": 1598,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Programmation linéaire",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "programmation linéaire",
+      "order": 6
+    },
+    {
+      "id": 1599,
+      "parent_id": 1592,
+      "type": "module",
+      "name": "Systèmes d’exploitation 2",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "systèmes d’exploitation 2",
+      "order": 7
+    },
+    {
+      "id": 1600,
+      "parent_id": 1589,
+      "type": "branch",
+      "level_name": "التخصص",
+      "code": "0",
+      "name": "شعبة إعلام آلي (L)",
+      "order": 2
+    },
+    {
+      "id": 1601,
+      "parent_id": 1600,
+      "type": "branch",
+      "level_name": "السلك",
+      "code": "L",
+      "name": "السلك L",
+      "order": 1
+    },
+    {
+      "id": 1602,
+      "parent_id": 1601,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "193",
+      "name": "السداسي 1",
+      "order": 1
+    },
+    {
+      "id": 1603,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Algorithmique et structure de données 1",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "algorithmique et structure de données 1",
+      "order": 1
+    },
+    {
+      "id": 1604,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Algèbre 1",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "algèbre 1",
+      "order": 2
+    },
+    {
+      "id": 1605,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Analyse 1",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "analyse 1",
+      "order": 3
+    },
+    {
+      "id": 1606,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Electricité générale",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "electricité générale",
+      "order": 4
+    },
+    {
+      "id": 1607,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Histoire d’Algérie",
+      "types": [
+        "محاضرة"
+      ],
+      "key": "histoire d’algérie",
+      "order": 5
+    },
+    {
+      "id": 1608,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Logiciels libres (Open source)",
+      "types": [
+        "محاضرة"
+      ],
+      "key": "logiciels libres (open source)",
+      "order": 6
+    },
+    {
+      "id": 1609,
+      "parent_id": 1602,
+      "type": "module",
+      "name": "Structure machine 1",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "structure machine 1",
+      "order": 7
+    },
+    {
+      "id": 1610,
+      "parent_id": 1601,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "3",
+      "name": "السداسي 3",
+      "order": 2
+    },
+    {
+      "id": 1611,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Algorithmique et stuctures de données 3",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "algorithmique et stuctures de données 3",
+      "order": 1
+    },
+    {
+      "id": 1612,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Architecture des ordinateurs",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "architecture des ordinateurs",
+      "order": 2
+    },
+    {
+      "id": 1613,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Gestion de projets",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "gestion de projets",
+      "order": 3
+    },
+    {
+      "id": 1614,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Méthodes numériques",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "méthodes numériques",
+      "order": 4
+    },
+    {
+      "id": 1615,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Probabilités et statistique 1",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "probabilités et statistique 1",
+      "order": 5
+    },
+    {
+      "id": 1616,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Programmation orienté objet 1",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "programmation orienté objet 1",
+      "order": 6
+    },
+    {
+      "id": 1617,
+      "parent_id": 1610,
+      "type": "module",
+      "name": "Systèmes d’information",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "systèmes d’information",
+      "order": 7
+    },
+    {
+      "id": 1618,
+      "parent_id": 1589,
+      "type": "branch",
+      "level_name": "التخصص",
+      "code": "2",
+      "name": "علوم و تكنولوجيا المعلومات و الاتصال (M)",
+      "order": 3
+    },
+    {
+      "id": 1619,
+      "parent_id": 1618,
+      "type": "branch",
+      "level_name": "السلك",
+      "code": "M",
+      "name": "السلك M",
+      "order": 1
+    },
+    {
+      "id": 1620,
+      "parent_id": 1619,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "7",
+      "name": "السداسي 1",
+      "order": 1
+    },
+    {
+      "id": 1621,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Anglais",
+      "types": [
+        "أعمال موجهة"
+      ],
+      "key": "anglais",
+      "order": 1
+    },
+    {
+      "id": 1622,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Data mining",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "data mining",
+      "order": 2
+    },
+    {
+      "id": 1623,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Design graphique et applications multimédia",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "design graphique et applications multimédia",
+      "order": 3
+    },
+    {
+      "id": 1624,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Développement avancé des applications mobiles",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "développement avancé des applications mobiles",
+      "order": 4
+    },
+    {
+      "id": 1625,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Ingénierie des logiciels",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "ingénierie des logiciels",
+      "order": 5
+    },
+    {
+      "id": 1626,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Modélisation des applications web",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "modélisation des applications web",
+      "order": 6
+    },
+    {
+      "id": 1627,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»",
+      "order": 7
+    },
+    {
+      "id": 1628,
+      "parent_id": 1620,
+      "type": "module",
+      "name": "Traitement d’images",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "traitement d’images",
+      "order": 8
+    },
+    {
+      "id": 1629,
+      "parent_id": 1619,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "9",
+      "name": "السداسي 3",
+      "order": 2
+    },
+    {
+      "id": 1630,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Administration des réseaux",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "administration des réseaux",
+      "order": 1
+    },
+    {
+      "id": 1631,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "bases de données avancées",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "bases de données avancées",
+      "order": 2
+    },
+    {
+      "id": 1632,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Cloud computing",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "cloud computing",
+      "order": 3
+    },
+    {
+      "id": 1633,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Gestion des projets logiciels",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "gestion des projets logiciels",
+      "order": 4
+    },
+    {
+      "id": 1634,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Rédaction scientifique",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "rédaction scientifique",
+      "order": 5
+    },
+    {
+      "id": 1635,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Systèmes multi-agents",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "systèmes multi-agents",
+      "order": 6
+    },
+    {
+      "id": 1636,
+      "parent_id": 1629,
+      "type": "module",
+      "name": "Sécurité Web",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "sécurité web",
+      "order": 7
+    },
+    {
+      "id": 1637,
+      "parent_id": 1589,
+      "type": "branch",
+      "level_name": "التخصص",
+      "code": "39",
+      "name": "الذكاء الإصطناعي وتطبيقاته (M)",
+      "order": 4
+    },
+    {
+      "id": 1638,
+      "parent_id": 1637,
+      "type": "branch",
+      "level_name": "السلك",
+      "code": "M",
+      "name": "السلك M",
+      "order": 1
+    },
+    {
+      "id": 1639,
+      "parent_id": 1638,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "189",
+      "name": "السداسي 1",
+      "order": 1
+    },
+    {
+      "id": 1640,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Algorithmique avancée et complexité",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "algorithmique avancée et complexité",
+      "order": 1
+    },
+    {
+      "id": 1641,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Anglais",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "anglais",
+      "order": 2
+    },
+    {
+      "id": 1642,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Data mining",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "data mining",
+      "order": 3
+    },
+    {
+      "id": 1643,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Intelligence artificielle: principes et applications",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "intelligence artificielle: principes et applications",
+      "order": 4
+    },
+    {
+      "id": 1644,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Modélisation et simulation",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "modélisation et simulation",
+      "order": 5
+    },
+    {
+      "id": 1645,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»",
+      "order": 6
+    },
+    {
+      "id": 1646,
+      "parent_id": 1639,
+      "type": "module",
+      "name": "Traitement d’images",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "traitement d’images",
+      "order": 7
+    },
+    {
+      "id": 1647,
+      "parent_id": 1638,
+      "type": "branch",
+      "level_name": "السداسي",
+      "code": "191",
+      "name": "السداسي 3",
+      "order": 2
+    },
+    {
+      "id": 1648,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Apprentissage profond",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "apprentissage profond",
+      "order": 1
+    },
+    {
+      "id": 1649,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Big data",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "big data",
+      "order": 2
+    },
+    {
+      "id": 1650,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Cloud computing",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "cloud computing",
+      "order": 3
+    },
+    {
+      "id": 1651,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Internet des objets",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "internet des objets",
+      "order": 4
+    },
+    {
+      "id": 1652,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Rédaction scientifique",
+      "types": [
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "rédaction scientifique",
+      "order": 5
+    },
+    {
+      "id": 1653,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Systèmes multi-agents",
+      "types": [
+        "أعمال تطبيقية",
+        "محاضرة"
+      ],
+      "key": "systèmes multi-agents",
+      "order": 6
+    },
+    {
+      "id": 1654,
+      "parent_id": 1647,
+      "type": "module",
+      "name": "Traitement automatique du langage naturel",
+      "types": [
+        "أعمال تطبيقية",
+        "أعمال موجهة",
+        "محاضرة"
+      ],
+      "key": "traitement automatique du langage naturel",
+      "order": 7
+    }
+  ],
+  "exams": {}
+}

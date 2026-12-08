@@ -65,6 +65,24 @@
         color: #486581;
         font-weight: 600;
     }
+    .tree-status-badge {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 14px;
+        background: #e6ecf2;
+        color: #334e68;
+        font-weight: 600;
+    }
+    .tree-status-badge.ok {
+        background: #e6fffa;
+        color: #234e52;
+        border: 1px solid #81e6d9;
+    }
+    .tree-status-badge.err {
+        background: #fff5f5;
+        color: #742a2a;
+        border: 1px solid #feb2b2;
+    }
     .meta-bar {
         display: flex;
         flex-wrap: wrap;
@@ -365,10 +383,7 @@
             <h1>📋 نظام الحضور والغياب الديناميكي</h1>
             <span class="faculty-subtitle" id="facultyTitle"></span>
         </div>
-        <div>
-            <button id="importTreeJsonBtn" class="secondary" style="font-size: 12.5px; padding: 5px 10px;" title="تحميل شجرة تخصصات/مقاييس أخرى بصيغة JSON">🌳 تحديث شجرة التخصصات (JSON)</button>
-            <input type="file" id="treeJsonFileInput" accept=".json" style="display: none;">
-        </div>
+        <span class="tree-status-badge" id="treeLoadStatus">⏳ جاري تحميل faculty.json...</span>
     </div>
 
     <!-- Cascading Academic Tree Selector: Level -> Specialty -> Semester -> Group -> Course -> Type -->
@@ -426,7 +441,7 @@
 
         <div class="filename-preview-box">
             <span>📁 صيغة تصنيف الملفات عند التصدير (Group_Type_Course):</span>
-            <span class="filename-badge" id="filenamePreview">G01_TP_Compilation_...</span>
+            <span class="filename-badge" id="filenamePreview">Attendance_...</span>
         </div>
     </div>
 
@@ -571,10 +586,9 @@
 
 <script>
     // =========================================================================
-    // 1. EMBEDDED ACADEMIC TREE (faculty_6_14.json - Flat Adjacency List)
+    // 1. ACADEMIC TREE (Auto-loaded silently from sibling ./faculty.json)
     // =========================================================================
-    const DEFAULT_ACADEMIC_TREE = {"faculty": {"id": 1187, "code": "6_14", "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي"}, "nodes": [{"id": 1187, "parent_id": null, "type": "faculty", "name": "كلية الرياضيات والإعلام الآلي / قسم الإعلام الآلي", "code": "6_14", "order": 0}, {"id": 1188, "parent_id": 1187, "type": "spec", "name": "نظم معلوماتية (L)", "order": 1, "code": "1"}, {"id": 1189, "parent_id": 1188, "type": "cycle", "name": "السلك L", "order": 1, "code": "L"}, {"id": 1190, "parent_id": 1189, "type": "semester", "name": "السداسي 5", "order": 5, "number": 5, "year": 3, "year_label": "السنة 3"}, {"id": 1191, "parent_id": 1190, "type": "module", "name": "Compilation", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "compilation"}, {"id": 1192, "parent_id": 1190, "type": "module", "name": "Economie numérique et veille stratégique", "order": 2, "types": ["أعمال موجهة"], "key": "economie numérique et veille stratégique"}, {"id": 1193, "parent_id": 1190, "type": "module", "name": "Génie Logiciel 2", "order": 3, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "génie logiciel 2"}, {"id": 1194, "parent_id": 1190, "type": "module", "name": "IHM", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "ihm"}, {"id": 1195, "parent_id": 1190, "type": "module", "name": "Probabilités et statistiques", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "probabilités et statistiques"}, {"id": 1196, "parent_id": 1190, "type": "module", "name": "Programmation linéaire", "order": 6, "types": ["أعمال موجهة", "محاضرة"], "key": "programmation linéaire"}, {"id": 1197, "parent_id": 1190, "type": "module", "name": "Systèmes d’exploitation 2", "order": 7, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "systèmes d’exploitation 2"}, {"id": 1198, "parent_id": 1187, "type": "spec", "name": "علوم و تكنولوجيا المعلومات و الاتصال (M)", "order": 2, "code": "2"}, {"id": 1199, "parent_id": 1198, "type": "cycle", "name": "السلك M", "order": 1, "code": "M"}, {"id": 1200, "parent_id": 1199, "type": "semester", "name": "السداسي 1", "order": 1, "number": 1, "year": 1, "year_label": "السنة 1"}, {"id": 1201, "parent_id": 1200, "type": "module", "name": "Anglais", "order": 1, "types": ["أعمال موجهة"], "key": "anglais"}, {"id": 1202, "parent_id": 1200, "type": "module", "name": "Data mining", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "data mining"}, {"id": 1203, "parent_id": 1200, "type": "module", "name": "Design graphique et applications multimédia", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "design graphique et applications multimédia"}, {"id": 1204, "parent_id": 1200, "type": "module", "name": "Développement avancé des applications mobiles", "order": 4, "types": ["أعمال تطبيقية", "محاضرة"], "key": "développement avancé des applications mobiles"}, {"id": 1205, "parent_id": 1200, "type": "module", "name": "Ingénierie des logiciels", "order": 5, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "ingénierie des logiciels"}, {"id": 1206, "parent_id": 1200, "type": "module", "name": "Modélisation des applications web", "order": 6, "types": ["أعمال موجهة", "محاضرة"], "key": "modélisation des applications web"}, {"id": 1207, "parent_id": 1200, "type": "module", "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»"}, {"id": 1208, "parent_id": 1200, "type": "module", "name": "Traitement d’images", "order": 8, "types": ["أعمال تطبيقية", "محاضرة"], "key": "traitement d’images"}, {"id": 1209, "parent_id": 1199, "type": "semester", "name": "السداسي 3", "order": 3, "number": 3, "year": 2, "year_label": "السنة 2"}, {"id": 1210, "parent_id": 1209, "type": "module", "name": "Administration des réseaux", "order": 1, "types": ["أعمال تطبيقية", "محاضرة"], "key": "administration des réseaux"}, {"id": 1211, "parent_id": 1209, "type": "module", "name": "bases de données avancées", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "bases de données avancées"}, {"id": 1212, "parent_id": 1209, "type": "module", "name": "Cloud computing", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "cloud computing"}, {"id": 1213, "parent_id": 1209, "type": "module", "name": "Gestion des projets logiciels", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "gestion des projets logiciels"}, {"id": 1214, "parent_id": 1209, "type": "module", "name": "Rédaction scientifique", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "rédaction scientifique"}, {"id": 1215, "parent_id": 1209, "type": "module", "name": "Systèmes multi-agents", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "systèmes multi-agents"}, {"id": 1216, "parent_id": 1209, "type": "module", "name": "Sécurité Web", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "sécurité web"}, {"id": 1217, "parent_id": 1187, "type": "spec", "name": "الذكاء الإصطناعي وتطبيقاته (M)", "order": 3, "code": "39"}, {"id": 1218, "parent_id": 1217, "type": "cycle", "name": "السلك M", "order": 1, "code": "M"}, {"id": 1219, "parent_id": 1218, "type": "semester", "name": "السداسي 1", "order": 1, "number": 1, "year": 1, "year_label": "السنة 1"}, {"id": 1220, "parent_id": 1219, "type": "module", "name": "Algorithmique avancée et complexité", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "algorithmique avancée et complexité"}, {"id": 1221, "parent_id": 1219, "type": "module", "name": "Anglais", "order": 2, "types": ["أعمال موجهة", "محاضرة"], "key": "anglais"}, {"id": 1222, "parent_id": 1219, "type": "module", "name": "Data mining", "order": 3, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "data mining"}, {"id": 1223, "parent_id": 1219, "type": "module", "name": "Intelligence artificielle: principes et applications", "order": 4, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "intelligence artificielle: principes et applications"}, {"id": 1224, "parent_id": 1219, "type": "module", "name": "Modélisation et simulation", "order": 5, "types": ["أعمال تطبيقية", "محاضرة"], "key": "modélisation et simulation"}, {"id": 1225, "parent_id": 1219, "type": "module", "name": "Réseaux étendus، protocoles et services «تدرس بالأنجليزية»", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "réseaux étendus، protocoles et services «تدرس بالأنجليزية»"}, {"id": 1226, "parent_id": 1219, "type": "module", "name": "Traitement d’images", "order": 7, "types": ["أعمال تطبيقية", "محاضرة"], "key": "traitement d’images"}, {"id": 1227, "parent_id": 1218, "type": "semester", "name": "السداسي 3", "order": 3, "number": 3, "year": 2, "year_label": "السنة 2"}, {"id": 1228, "parent_id": 1227, "type": "module", "name": "Apprentissage profond", "order": 1, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "apprentissage profond"}, {"id": 1229, "parent_id": 1227, "type": "module", "name": "Big data", "order": 2, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "big data"}, {"id": 1230, "parent_id": 1227, "type": "module", "name": "Cloud computing", "order": 3, "types": ["أعمال تطبيقية", "محاضرة"], "key": "cloud computing"}, {"id": 1231, "parent_id": 1227, "type": "module", "name": "Internet des objets", "order": 4, "types": ["أعمال تطبيقية", "محاضرة"], "key": "internet des objets"}, {"id": 1232, "parent_id": 1227, "type": "module", "name": "Rédaction scientifique", "order": 5, "types": ["أعمال موجهة", "محاضرة"], "key": "rédaction scientifique"}, {"id": 1233, "parent_id": 1227, "type": "module", "name": "Systèmes multi-agents", "order": 6, "types": ["أعمال تطبيقية", "محاضرة"], "key": "systèmes multi-agents"}, {"id": 1234, "parent_id": 1227, "type": "module", "name": "Traitement automatique du langage naturel", "order": 7, "types": ["أعمال تطبيقية", "أعمال موجهة", "محاضرة"], "key": "traitement automatique du langage naturel"}]};
-    let academicTree = DEFAULT_ACADEMIC_TREE;
+    let academicTree = { faculty: null, nodes: [] };
 
     const TYPE_AR_TO_CODE = {
         'محاضرة': { code: 'Cours', label: 'Cours (محاضرة)' },
@@ -590,7 +604,7 @@
     };
 
     // =========================================================================
-    // 2. APPLICATION STATE (Starts completely empty - zero placeholder data)
+    // 2. APPLICATION STATE
     // =========================================================================
     let students = [];      // { id, matricule, lastName, firstName, attendance: [1|0|-1] }
     let sessionDates = [];  // ['YYYY-MM-DD', ...]
@@ -614,7 +628,7 @@
 
     const STORAGE_KEY = 'progres_attendance_v5';
     const EXPORT_KEY = 'progres_attendance_last_export_v5';
-    const TREE_STORAGE_KEY = 'progres_academic_tree_v1';
+    const TREE_CACHE_KEY = 'progres_academic_tree_cache_v2';
 
     // =========================================================================
     // 3. DOM REFERENCES
@@ -630,6 +644,7 @@
     const undoBtn = document.getElementById('undoBtn');
 
     const facultyTitle = document.getElementById('facultyTitle');
+    const treeLoadStatus = document.getElementById('treeLoadStatus');
     const metaLevel = document.getElementById('metaLevel');
     const metaSpec = document.getElementById('metaSpec');
     const metaSemester = document.getElementById('metaSemester');
@@ -651,27 +666,95 @@
     const importSessionCount = document.getElementById('importSessionCount');
 
     // =========================================================================
-    // 4. CASCADING TREE ENGINE (Level -> Specialty -> Semester -> Course -> Type)
+    // 4. AUTOMATIC BACKGROUND LOADER FOR SIBLING ./faculty.json
     // =========================================================================
-    function getNodesByType(type) {
-        return (academicTree.nodes || [])
-            .filter(n => n.type === type)
-            .sort((a, b) => (a.order || 0) - (b.order || 0));
+    async function loadSiblingFacultyJson() {
+        try {
+            const response = await fetch('./faculty.json', { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const parsed = await response.json();
+            if (!parsed || !Array.isArray(parsed.nodes)) {
+                throw new Error('بنية ملف faculty.json غير صالحة');
+            }
+            academicTree = { faculty: parsed.faculty || {}, nodes: parsed.nodes };
+            localStorage.setItem(TREE_CACHE_KEY, JSON.stringify(academicTree));
+
+            treeLoadStatus.textContent = '✅ faculty.json محدث تلقائياً';
+            treeLoadStatus.className = 'tree-status-badge ok';
+            syncFullTreeUI(metadata);
+            saveData();
+        } catch (err) {
+            console.warn('Auto-fetch ./faculty.json failed:', err);
+            const cached = localStorage.getItem(TREE_CACHE_KEY);
+            if (cached) {
+                try {
+                    const parsedCache = JSON.parse(cached);
+                    if (parsedCache && Array.isArray(parsedCache.nodes)) {
+                        academicTree = parsedCache;
+                        treeLoadStatus.textContent = '⚠️ يعمل من النسخة المخزنة لـ faculty.json';
+                        treeLoadStatus.className = 'tree-status-badge';
+                        syncFullTreeUI(metadata);
+                        return;
+                    }
+                } catch (_) {}
+            }
+            treeLoadStatus.textContent = '❌ تعذر قراءة faculty.json المجاور (شغّل الصفحة عبر خادم HTTP)';
+            treeLoadStatus.className = 'tree-status-badge err';
+        }
     }
 
-    function getChildren(parentId, type = null) {
+    // =========================================================================
+    // 5. DYNAMIC CASCADING TREE ENGINE (Supports both "branch" and typed schemas)
+    // =========================================================================
+    function isSpecNode(n) {
+        if (n.type === 'spec') return true;
+        if (n.type === 'branch') {
+            const lvl = (n.level_name || '').trim();
+            if (lvl === 'التخصص' || lvl.toLowerCase() === 'spec') return true;
+            // Fallback: a branch whose direct children are cycles/السلك
+            const ch = getChildren(n.id);
+            return ch.length > 0 && ch.every(isCycleNode);
+        }
+        return false;
+    }
+
+    function isCycleNode(n) {
+        if (n.type === 'cycle') return true;
+        if (n.type === 'branch') {
+            const lvl = (n.level_name || '').trim();
+            return lvl === 'السلك' || lvl.toLowerCase() === 'cycle';
+        }
+        return false;
+    }
+
+    function isSemesterNode(n) {
+        if (n.type === 'semester') return true;
+        if (n.type === 'branch') {
+            const lvl = (n.level_name || '').trim();
+            if (lvl === 'السداسي' || lvl.toLowerCase() === 'semestre' || lvl.toLowerCase() === 'semester') return true;
+            // Fallback: a branch whose direct children are modules
+            const ch = getChildren(n.id);
+            return ch.length > 0 && ch.every(c => c.type === 'module');
+        }
+        return false;
+    }
+
+    function getChildren(parentId, predicate = null) {
         return (academicTree.nodes || [])
-            .filter(n => n.parent_id === parentId && (!type || n.type === type))
+            .filter(n => n.parent_id === parentId && (!predicate || predicate(n)))
             .sort((a, b) => (a.order || 0) - (b.order || 0));
     }
 
     function populateLevels(selectedLevel = '') {
-        facultyTitle.textContent = academicTree.faculty ? `🏛️ ${academicTree.faculty.name}` : '';
-        const cycles = getNodesByType('cycle');
+        facultyTitle.textContent = academicTree.faculty && academicTree.faculty.name
+            ? `🏛️ ${academicTree.faculty.name}`
+            : '';
+
+        const cycles = (academicTree.nodes || []).filter(isCycleNode);
         const uniqueCodes = [];
         cycles.forEach(c => {
             const code = c.code || c.name;
-            if (!uniqueCodes.includes(code)) uniqueCodes.push(code);
+            if (code && !uniqueCodes.includes(code)) uniqueCodes.push(code);
         });
 
         metaLevel.innerHTML = '<option value="">-- كل المستويات --</option>';
@@ -689,9 +772,12 @@
 
     function populateSpecs(selectedSpecId = '') {
         const levelCode = metaLevel.value;
-        const allSpecs = getNodesByType('spec');
+        const allSpecs = (academicTree.nodes || [])
+            .filter(isSpecNode)
+            .sort((a, b) => (a.order || 0) - (b.order || 0));
+
         const filteredSpecs = levelCode
-            ? allSpecs.filter(sp => getChildren(sp.id, 'cycle').some(cy => (cy.code || cy.name) === levelCode))
+            ? allSpecs.filter(sp => getChildren(sp.id, isCycleNode).some(cy => (cy.code || cy.name) === levelCode))
             : allSpecs;
 
         metaSpec.innerHTML = '<option value="">-- اختر التخصص --</option>';
@@ -715,10 +801,10 @@
         metaSemester.innerHTML = '<option value="">-- اختر السداسي --</option>';
 
         if (!specId) return;
-        const cycles = getChildren(specId, 'cycle').filter(cy => !levelCode || (cy.code || cy.name) === levelCode);
+        const cycles = getChildren(specId, isCycleNode).filter(cy => !levelCode || (cy.code || cy.name) === levelCode);
         const semesters = [];
         cycles.forEach(cy => {
-            getChildren(cy.id, 'semester').forEach(sem => semesters.push(sem));
+            getChildren(cy.id, isSemesterNode).forEach(sem => semesters.push(sem));
         });
 
         semesters.forEach(sem => {
@@ -741,12 +827,12 @@
 
         let modules = [];
         if (semId) {
-            modules = getChildren(semId, 'module');
+            modules = getChildren(semId, n => n.type === 'module');
         } else if (metaSpec.value) {
             const specId = Number(metaSpec.value);
-            getChildren(specId, 'cycle').forEach(cy => {
-                getChildren(cy.id, 'semester').forEach(sem => {
-                    modules.push(...getChildren(sem.id, 'module'));
+            getChildren(specId, isCycleNode).forEach(cy => {
+                getChildren(cy.id, isSemesterNode).forEach(sem => {
+                    modules.push(...getChildren(sem.id, n => n.type === 'module'));
                 });
             });
         }
@@ -759,7 +845,6 @@
             metaModule.appendChild(opt);
         });
 
-        // If a custom/imported module name doesn't match the dropdown, preserve it cleanly
         if (selectedModuleName) {
             const match = modules.find(m =>
                 m.name.toLowerCase() === selectedModuleName.toLowerCase() ||
@@ -822,10 +907,12 @@
     function matchModuleInTree(moduleText) {
         if (!moduleText) return false;
         const clean = moduleText.toLowerCase().replace(/^\d+\s*[a-z]+\s*:\s*/i, '').trim();
-        const modNode = getNodesByType('module').find(m =>
-            m.name.toLowerCase() === clean ||
-            clean.includes(m.name.toLowerCase()) ||
-            m.name.toLowerCase().includes(clean)
+        const modNode = (academicTree.nodes || []).find(m =>
+            m.type === 'module' && (
+                m.name.toLowerCase() === clean ||
+                clean.includes(m.name.toLowerCase()) ||
+                m.name.toLowerCase().includes(clean)
+            )
         );
         if (!modNode) return false;
 
@@ -842,7 +929,7 @@
     }
 
     // =========================================================================
-    // 5. CORE HELPERS & CLASSIFIED FILENAME BUILDER
+    // 6. CORE HELPERS & CLASSIFIED FILENAME BUILDER
     // =========================================================================
     function deepCopy(obj) { return JSON.parse(JSON.stringify(obj)); }
 
@@ -887,7 +974,6 @@
         }
     }
 
-    // Format: GroupNumber_CourseType_CourseName (e.g., G01_TP_Compilation)
     function buildClassifiedPrefix() {
         saveData();
         const parts = [
@@ -976,17 +1062,9 @@
     }
 
     // =========================================================================
-    // 6. INITIALIZATION (Empty student roster by default + Academic Tree loaded)
+    // 7. INITIALIZATION
     // =========================================================================
     function initData() {
-        const savedTree = localStorage.getItem(TREE_STORAGE_KEY);
-        if (savedTree) {
-            try {
-                const parsedTree = JSON.parse(savedTree);
-                if (parsedTree && Array.isArray(parsedTree.nodes)) academicTree = parsedTree;
-            } catch (e) {}
-        }
-
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
             try {
@@ -1018,7 +1096,6 @@
             resetToEmpty();
         }
 
-        syncFullTreeUI(metadata);
         ensureOptionExists(metaGroup, metadata.group || '');
         metaGroup.value = metadata.group || '';
         metaProf.value = metadata.professor || '';
@@ -1047,7 +1124,7 @@
     }
 
     // =========================================================================
-    // 7. RENDERING
+    // 8. RENDERING
     // =========================================================================
     function renderSessionSelector() {
         sessionSelector.innerHTML = '';
@@ -1168,7 +1245,7 @@
     }
 
     // =========================================================================
-    // 8. DYNAMIC SESSION MANAGEMENT (1, 2, 3...)
+    // 9. DYNAMIC SESSION MANAGEMENT
     // =========================================================================
     function addSession() {
         pushUndo();
@@ -1202,7 +1279,7 @@
     }
 
     // =========================================================================
-    // 9. BULK ATTENDANCE ACTIONS
+    // 10. BULK ATTENDANCE ACTIONS
     // =========================================================================
     function markAll(value) {
         if (!students.length) { showToast('القائمة فارغة', 'info'); return; }
@@ -1243,7 +1320,7 @@
     }
 
     // =========================================================================
-    // 10. STUDENT CRUD
+    // 11. STUDENT CRUD
     // =========================================================================
     function nextAvailableId() {
         return students.reduce((max, s) => Math.max(max, Number(s.id) || 0), 0) + 1;
@@ -1344,7 +1421,7 @@
     }
 
     // =========================================================================
-    // 11. ZERO-DEPENDENCY PURE-JS ZIP & PROGRES .XLSX PARSER + GENERATOR
+    // 12. ZERO-DEPENDENCY PURE-JS ZIP & PROGRES .XLSX PARSER + GENERATOR
     // =========================================================================
     async function inflateRaw(uint8) {
         const ds = new DecompressionStream('deflate-raw');
@@ -1564,7 +1641,7 @@
     }
 
     // =========================================================================
-    // 12. REAL .XLSX EXPORT GENERATOR (Zero-dependency ZIP + OpenXML with RTL)
+    // 13. REAL .XLSX EXPORT GENERATOR
     // =========================================================================
     function crc32(buf) {
         let table = crc32.table;
@@ -1756,7 +1833,7 @@
     }
 
     // =========================================================================
-    // 13. IMPORT & EXPORT WORKFLOWS (Classified filenames: Group_Type_Course)
+    // 14. IMPORT & EXPORT WORKFLOWS
     // =========================================================================
     function triggerDownload(blob, filename) {
         const url = URL.createObjectURL(blob);
@@ -1785,7 +1862,6 @@
         importModal.classList.add('show');
     }
 
-    // A. Import PROGRES Excel File
     async function handleExcelUpload(file) {
         try {
             const buf = await file.arrayBuffer();
@@ -1803,7 +1879,6 @@
         }
     }
 
-    // B. Import Student Roster JSON File
     function handleStudentsJsonUpload(file) {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1904,7 +1979,6 @@
         renderTable();
     }
 
-    // C. Export Clean Student Roster JSON -> Group_CourseType_CourseName_students_list_YYYY-MM-DD.json
     function exportStudentsOnlyJson() {
         if (!students.length) {
             showToast('القائمة فارغة — لا يوجد طلبة لتصديرهم', 'error');
@@ -1929,7 +2003,6 @@
         showToast(`تم تصدير: ${fileName}`, 'success');
     }
 
-    // D. Export Full Attendance JSON -> Group_CourseType_CourseName_attendance_YYYY-MM-DD.json
     function exportFullJson() {
         if (!students.length) {
             showToast('القائمة فارغة — لا توجد بيانات لتصديرها', 'error');
@@ -1976,7 +2049,6 @@
         showToast(`تم تصدير: ${fileName}`, 'success');
     }
 
-    // E. Import Full Attendance JSON
     function handleFullJsonUpload(file) {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -2033,7 +2105,6 @@
         reader.readAsText(file);
     }
 
-    // F. Export Session Present Students to Excel -> Group_CourseType_CourseName_Present_S1_YYYY-MM-DD.xlsx
     function exportSessionPresentExcel() {
         const presentStudents = students.filter(s => s.attendance[currentSession] === 1);
         if (!presentStudents.length) {
@@ -2064,7 +2135,6 @@
         showToast(`تم تصدير: ${fileName}`, 'success');
     }
 
-    // G. Export Full Attendance Matrix to Excel -> Group_CourseType_CourseName_Attendance_Full_YYYY-MM-DD.xlsx
     function exportFullAttendanceExcel() {
         if (!students.length) { showToast('القائمة فارغة', 'error'); return; }
         const mod = metaModule.value.trim();
@@ -2096,30 +2166,8 @@
         showToast(`تم تصدير: ${fileName}`, 'success');
     }
 
-    // H. Optional: Load a different Faculty Tree JSON file dynamically
-    function handleTreeJsonUpload(file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const parsed = JSON.parse(e.target.result);
-                if (!parsed || !Array.isArray(parsed.nodes)) {
-                    throw new Error('ملف الشجرة لا يحتوي على مصفوفة nodes صالحة');
-                }
-                academicTree = { faculty: parsed.faculty || {}, nodes: parsed.nodes };
-                localStorage.setItem(TREE_STORAGE_KEY, JSON.stringify(academicTree));
-                syncFullTreeUI({});
-                saveData();
-                showToast(`تم تحديث شجرة التخصصات (${academicTree.faculty.name || file.name})`, 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('خطأ في قراءة ملف الشجرة: ' + err.message, 'error');
-            }
-        };
-        reader.readAsText(file);
-    }
-
     // =========================================================================
-    // 14. BACKUP REMINDER & EVENT LISTENERS
+    // 15. BACKUP REMINDER & EVENT LISTENERS
     // =========================================================================
     function checkBackupReminder() {
         if (!students.length) { backupBanner.style.display = 'none'; return; }
@@ -2154,14 +2202,6 @@
     metaGroup.addEventListener('change', saveData);
     metaCourseType.addEventListener('change', saveData);
     metaProf.addEventListener('input', saveData);
-
-    // Tree JSON loader
-    document.getElementById('importTreeJsonBtn').addEventListener('click', () => document.getElementById('treeJsonFileInput').click());
-    document.getElementById('treeJsonFileInput').addEventListener('change', (e) => {
-        const f = e.target.files[0];
-        if (f) handleTreeJsonUpload(f);
-        e.target.value = '';
-    });
 
     sessionSelector.addEventListener('change', (e) => {
         currentSession = parseInt(e.target.value, 10);
@@ -2221,7 +2261,7 @@
     document.getElementById('exportAllExcelBtn').addEventListener('click', exportFullAttendanceExcel);
     document.getElementById('printBtn').addEventListener('click', () => window.print());
 
-    // Student Roster JSON buttons (Paired Import + Export)
+    // Student Roster JSON buttons
     document.getElementById('importStudentsJsonBtn').addEventListener('click', () => document.getElementById('studentsJsonFileInput').click());
     document.getElementById('studentsJsonFileInput').addEventListener('change', (e) => {
         const f = e.target.files[0];
@@ -2230,7 +2270,7 @@
     });
     document.getElementById('exportStudentsJsonBtn').addEventListener('click', exportStudentsOnlyJson);
 
-    // Full Attendance JSON buttons (Paired Import + Export)
+    // Full Attendance JSON buttons
     document.getElementById('importFullJsonBtn').addEventListener('click', () => document.getElementById('fullJsonFileInput').click());
     document.getElementById('fullJsonFileInput').addEventListener('change', (e) => {
         const f = e.target.files[0];
@@ -2241,10 +2281,11 @@
     document.getElementById('bannerBackupBtn').addEventListener('click', exportFullJson);
 
     // =========================================================================
-    // 15. START APP
+    // 16. START APP (Initialize state & auto-load sibling ./faculty.json)
     // =========================================================================
     initData();
     renderTable();
+    loadSiblingFacultyJson();
 </script>
 </body>
 </html>

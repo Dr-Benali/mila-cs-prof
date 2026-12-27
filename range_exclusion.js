@@ -332,7 +332,7 @@ function renderPrintView(records, rangeIdx) {
           <div style="font-size:12px;">قسم الإعلام الآلي</div>
         </div>
         <div style="flex-shrink:0; text-align:center; padding:0 16px;">
-          <img src="assets/logo.png"
+          <img src="logo.png"
                alt="شعار الجامعة"
                style="height:75px; width:auto; display:block; margin:0 auto;"
                onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='logo.png';}else{this.style.display='none';}">

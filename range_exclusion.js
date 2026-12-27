@@ -285,61 +285,111 @@
     dom.metaProf.textContent = m.professor || "—";
   }
 
-  function renderPrintView(records, rangeIdx) {
-    const m = state.metadata;
-    const rangeLabel = (state.rules.startDate || state.rules.endDate)
-      ? `${state.rules.startDate || "البداية"} إلى ${state.rules.endDate || "اليوم"}`
-      : "كل الحصص";
+function renderPrintView(records, rangeIdx) {
+  const m = state.metadata || {};
+  const specVal = m.specName || m.specialty || "—";
+  const modVal = m.module || "—";
+  const semVal = m.semesterName || m.semester || "—";
+  const grpVal = m.group || "—";
+  const profVal = m.professor || "—";
 
-    const rows = records.map((r, i) => `
-      <tr>
-        <td style="text-align:center;">${i + 1}</td>
-        <td style="text-align:center; direction:ltr;">${esc(r.matricule)}</td>
-        <td>${esc(r.fullName)}</td>
-        <td style="text-align:center;">${r.present}</td>
-        <td style="text-align:center;"><strong>${r.absent}</strong></td>
-        <td style="text-align:center;">${r.rate.toFixed(1)}%</td>
-        <td style="direction:ltr; font-size:10px;">${esc(r.absDates.join(" | ") || "—")}</td>
-        <td style="text-align:center;">${STATUS_LABELS[r.status]}</td>
-        <td>${esc(r.note || "—")}</td>
-      </tr>`).join("");
+  const rangeLabel = (state.rules.startDate || state.rules.endDate)
+    ? `${state.rules.startDate || "البداية"} إلى ${state.rules.endDate || "اليوم"}`
+    : "كل الحصص";
 
-    dom.printReport.innerHTML = `
-      <div class="print-header">
-        <h2>${esc(state.rules.university)} — كشف الإقصاء حسب الفترة الزمنية</h2>
-        <div class="print-meta-grid">
-          <div><strong>المقياس:</strong> ${esc(m.module || "—")}</div>
-          <div><strong>التخصص:</strong> ${esc(m.specName || "—")}</div>
-          <div><strong>الفوج:</strong> ${esc(m.group || "—")}</div>
-          <div><strong>السداسي:</strong> ${esc(m.semester || "—")}</div>
-          <div><strong>الأستاذ:</strong> ${esc(m.professor || "—")}</div>
-          <div><strong>الفترة:</strong> ${esc(rangeLabel)}</div>
-          <div><strong>عدد الحصص بالفترة:</strong> ${rangeIdx.length} / ${state.sessionDates.length}</div>
-          <div><strong>عتبة الإقصاء:</strong> ${state.rules.mode === "gte" ? "≥" : ">"} ${state.rules.threshold}</div>
-          <div><strong>تاريخ الطباعة:</strong> <span dir="ltr">${todayISO()}</span></div>
+  const todayAr = new Date().toLocaleDateString("ar-DZ", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  const rows = records.map((r, i) => `
+    <tr>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center;">${i + 1}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center; direction:ltr; font-family:monospace;">${esc(r.matricule)}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:right; font-weight:bold;">${esc(r.fullName)}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center;">${r.present}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center; font-weight:bold;">${r.absent}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center;">${r.rate.toFixed(1)}%</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center; direction:ltr; font-size:10px;">${esc(r.absDates.join(" | ") || "—")}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:center;">${STATUS_LABELS[r.status]}</td>
+      <td style="padding:6px 8px; border:1px solid #000; text-align:right;">${esc(r.note || "—")}</td>
+    </tr>`).join("");
+
+  dom.printReport.innerHTML = `
+    <div style="background:white; padding:4mm 10mm 10mm 10mm; font-family:'Times New Roman','Traditional Arabic',serif; direction:rtl; color:#000; width:100%; box-sizing:border-box;">
+      <div style="text-align:center; margin-bottom:10px;">
+        <div style="font-size:14px; font-weight:600;">الجمهورية الجزائرية الديمقراطية الشعبية</div>
+        <div style="font-size:11px; color:#333;">People's Democratic Republic of Algeria</div>
+        <div style="font-size:14px; font-weight:600; margin-top:2px;">وزارة التعليم العالي والبحث العلمي</div>
+        <div style="font-size:11px; color:#333;">Ministry of Higher Education and Scientific Research</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 12px 0; border-bottom:1px solid #000; padding-bottom:8px;">
+        <div style="flex:1; text-align:right;">
+          <div style="font-size:16px; font-weight:700;">جامعة ميلة</div>
+          <div style="font-size:13px; font-weight:600;">كلية الرياضيات والإعلام الآلي</div>
+          <div style="font-size:12px;">قسم الإعلام الآلي</div>
+        </div>
+        <div style="flex-shrink:0; text-align:center; padding:0 16px;">
+          <img src="assets/logo.png"
+               alt="شعار الجامعة"
+               style="height:75px; width:auto; display:block; margin:0 auto;"
+               onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src='logo.png';}else{this.style.display='none';}">
+        </div>
+        <div style="flex:1; text-align:left; direction:ltr;">
+          <div style="font-size:16px; font-weight:700;">Mila University</div>
+          <div style="font-size:13px; font-weight:600;">Faculty of Mathematics and Computer Science</div>
+          <div style="font-size:12px;">Department of Computer Science</div>
         </div>
       </div>
-      <table class="print-table">
+
+      <div style="display:flex; justify-content:space-between; font-size:13px; margin:6px 0 10px 0;">
+        <span>ميلة في: ${todayAr}</span>
+        <span dir="ltr">Mila, ${new Date().toLocaleDateString("en-GB")}</span>
+      </div>
+
+      <div style="font-size:18px; font-weight:bold; text-align:center; margin:6px 0; text-decoration:underline;">
+        كشف الإقصاء حسب الفترة الزمنية
+      </div>
+      <div style="font-size:11.5px; text-align:center; color:#444; margin-bottom:12px;">
+        Date-Range Exclusion Report
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 14px; font-size:12.5px; border:1px solid #000; padding:8px 12px; margin-bottom:12px; background:#f8f8f8;">
+        <div><strong>التخصص:</strong> ${esc(specVal)}</div>
+        <div><strong>المقياس:</strong> ${esc(modVal)}</div>
+        <div><strong>السداسي:</strong> ${esc(semVal)}</div>
+        <div><strong>الفوج:</strong> ${esc(grpVal)}</div>
+        <div><strong>الأستاذ(ة):</strong> ${esc(profVal)}</div>
+        <div><strong>الفترة:</strong> ${esc(rangeLabel)}</div>
+        <div><strong>الحصص بالفترة:</strong> ${rangeIdx.length} / ${state.sessionDates.length}</div>
+        <div><strong>عتبة الإقصاء:</strong> ${state.rules.mode === "gte" ? "≥" : ">"} ${state.rules.threshold}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; border:1px solid #000; font-size:11.5px;">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Matricule</th>
-            <th>الاسم الكامل</th>
-            <th>الحضور</th>
-            <th>الغياب</th>
-            <th>نسبة الغياب</th>
-            <th>تواريخ الغياب</th>
-            <th>الحالة</th>
-            <th>ملاحظة</th>
+          <tr style="background:#eaeaea;">
+            <th style="padding:6px; border:1px solid #000; text-align:center;">#</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">Matricule</th>
+            <th style="padding:6px; border:1px solid #000; text-align:right;">الاسم الكامل</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">الحضور</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">الغياب</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">نسبة الغياب</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">تواريخ الغياب</th>
+            <th style="padding:6px; border:1px solid #000; text-align:center;">الحالة</th>
+            <th style="padding:6px; border:1px solid #000; text-align:right;">ملاحظة</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="print-signatures">
-        <div>إمضاء الأستاذ(ة):<br><br>______________________</div>
-        <div>إمضاء رئيس القسم:<br><br>______________________</div>
-      </div>`;
-  }
+
+      <div style="display:flex; justify-content:space-between; margin-top:26px; padding:0 24px; font-size:13px; font-weight:bold;">
+        <div>إمضاء الأستاذ(ة):<br><br><br>______________________</div>
+        <div>رئيس قسم الإعلام الآلي:<br><br><br>______________________</div>
+      </div>
+    </div>`;
+}
 
   function render() {
     renderMeta();

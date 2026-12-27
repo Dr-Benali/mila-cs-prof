@@ -627,3 +627,63 @@ tbody tr.row-overridden { background-color: #f5f3ff; }
     break-inside: avoid;
   }
 }
+
+
+
+/* ===== Top Page Switcher (Pages 1 / 2 / 3) ===== */
+.page-switcher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  background: #0f172a;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.page-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.page-tab.active {
+  background: #2563eb;
+  color: #ffffff;
+  cursor: default;
+}
+
+.page-tab.link-back,
+.page-tab.link {
+  background: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+.page-tab.link-back:hover,
+.page-tab.link:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.page-tab.link-alt {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.page-tab.link-alt:hover {
+  background: #115e59;
+  transform: translateX(-2px);
+}
+
+@media print {
+  .page-switcher {
+    display: none !important;
+  }
+}

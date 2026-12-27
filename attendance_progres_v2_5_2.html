@@ -368,7 +368,63 @@
         tr { cursor: default; }
         .status-badge { border: 1px solid #333; color: #000 !important; background: white !important; }
     }
+
+
+
+
+.page-switcher {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    margin-bottom: 10px;
+    background: #0f172a;
+    border-radius: 10px;
+    flex-wrap: wrap;
+}
+
+.page-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.page-tab.active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    cursor: default;
+}
+
+.page-tab.link {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.page-tab.link:hover {
+    background: #1d4ed8;
+    transform: translateX(-2px);
+}
+
+@media print {
+    .page-switcher {
+        display: none !important;
+    }
+}
+
+
+
+    
 </style>
+
+
+    
 </head>
 <body>
 
@@ -377,6 +433,31 @@
     <button id="bannerBackupBtn" class="success">💾 تصدير السجل الآن</button>
 </div>
 
+<!-- Dedicated Page Switcher (kept separate from attendance tools) -->
+<nav class="page-switcher" aria-label="التنقل بين الصفحات">
+    <span class="page-tab active">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <path d="M8 10h8M8 14h5"></path>
+        </svg>
+        1. الحضور والغياب (الحالية)
+    </span>
+
+    <a href="evaluation.html" class="page-tab link">
+        2. التقييم البيداغوجي والإقصاء
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"></path>
+            <path d="m12 19-7-7 7-7"></path>
+        </svg>
+    </a>
+</nav>
+
+<header>
+
+
+
+
+    
 <header>
     <div class="header-top">
         <div class="title-wrap">

@@ -610,3 +610,24 @@ tbody tr.row-excluded { background: #fff5f5; }
   .page-switcher, .page-header, .container { display: none !important; }
   .print-only { display: block !important; }
 }
+
+
+
+
+
+
+
+/* Active row focus & out-of-range grade warning */
+tbody tr.row-focused {
+  background: #eff6ff !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.grade-input:focus {
+  outline: 2px solid var(--accent);
+  background: #fff;
+}
+.grade-input.invalid-grade {
+  border-color: var(--danger) !important;
+  background: #fff5f5 !important;
+  color: var(--danger) !important;
+}

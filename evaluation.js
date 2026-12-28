@@ -762,10 +762,57 @@
       renderAll();
     });
 
+// Helper: update only the current row's computed cells + KPIs without losing focus
+    function updateRowAndKpis(tr, key) {
+      const s = state.students.find((st) => st.key === key);
+      if (!s) return;
+      const r = computeRecord(s);
+
+      // Update DW final cell (right after the extra DW inputs)
+      const dwInputs = tr.querySelectorAll(".js-dw-extra");
+      if (dwInputs.length) {
+        const dwCell = dwInputs[dwInputs.length - 1].closest("td").nextElementSibling;
+        if (dwCell) dwCell.innerHTML = `<strong>${r.dwScore.toFixed(2)}</strong>`;
+      } else {
+        const presCell = tr.children[6];
+        if (presCell && presCell.nextElementSibling) {
+          presCell.nextElementSibling.innerHTML = `<strong>${r.dwScore.toFixed(2)}</strong>`;
+        }
+      }
+
+      // Update PW final cell (if in multi mode)
+      if (state.pwConfig.mode === "multi") {
+        const pwInputs = tr.querySelectorAll(".js-pw-sub");
+        if (pwInputs.length) {
+          const pwCell = pwInputs[pwInputs.length - 1].closest("td").nextElementSibling;
+          if (pwCell) pwCell.innerHTML = `<strong>${r.pwScore !== null ? r.pwScore.toFixed(2) : "—"}</strong>`;
+        }
+      }
+
+      // Update Final Grade cell (last column)
+      const finalCell = tr.lastElementChild;
+      if (finalCell) {
+        finalCell.innerHTML = `<strong>${r.finalScore !== null ? r.finalScore.toFixed(2) : "—"}</strong>`;
+      }
+
+      // Update KPIs live
+      const allRecords = state.students.map(computeRecord);
+      dom.kpiPassed.textContent = allRecords.filter((rec) => rec.finalScore !== null && rec.finalScore >= 10).length;
+      const avgDw = allRecords.reduce((acc, rec) => acc + rec.dwScore, 0) / allRecords.length;
+      dom.kpiAvgDw.textContent = avgDw.toFixed(2);
+      const withFinal = allRecords.filter((rec) => rec.finalScore !== null);
+      dom.kpiAvgFinal.textContent = withFinal.length
+        ? (withFinal.reduce((acc, rec) => acc + rec.finalScore, 0) / withFinal.length).toFixed(2)
+        : "0.00";
+    }
+
+    // 1. Live grade entry without destroying focus (allows typing 17, 17.25, AND 0.25 arrows)
     dom.tbody.addEventListener("input", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
       const key = e.target.dataset.key;
       if (!key) return;
       const g = ensureStudentGradeObj(key);
+
       if (e.target.classList.contains("js-dw-extra")) {
         const idx = parseInt(e.target.dataset.idx, 10);
         g.dwExtra[idx] = e.target.value;
@@ -777,9 +824,56 @@
       } else if (e.target.classList.contains("js-exam")) {
         g.exam = e.target.value;
       }
+
       saveGrades();
-      renderAll();
+      const tr = e.target.closest("tr");
+      if (tr) updateRowAndKpis(tr, key);
     });
+
+    // 2. Excel-style keyboard navigation (Arrows & Enter)
+    dom.tbody.addEventListener("keydown", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
+      const key = e.key;
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(key)) return;
+
+      const currentInput = e.target;
+      const tr = currentInput.closest("tr");
+      const allRows = Array.from(dom.tbody.querySelectorAll("tr"));
+      const rowInputs = Array.from(tr.querySelectorAll(".grade-input"));
+      const rowIdx = allRows.indexOf(tr);
+      const colIdx = rowInputs.indexOf(currentInput);
+
+      let targetInput = null;
+
+      if (key === "ArrowDown" || key === "Enter") {
+        // Move down to same column in next student row
+        if (rowIdx + 1 < allRows.length) {
+          const nextRowInputs = allRows[rowIdx + 1].querySelectorAll(".grade-input");
+          targetInput = nextRowInputs[colIdx] || null;
+        }
+      } else if (key === "ArrowUp") {
+        // Move up to same column in previous student row
+        if (rowIdx - 1 >= 0) {
+          const prevRowInputs = allRows[rowIdx - 1].querySelectorAll(".grade-input");
+          targetInput = prevRowInputs[colIdx] || null;
+        }
+      } else if (key === "ArrowLeft") {
+        // In RTL table, Left arrow moves forward to the next grade column
+        targetInput = rowInputs[colIdx + 1] || null;
+      } else if (key === "ArrowRight") {
+        // In RTL table, Right arrow moves back to the previous grade column
+        targetInput = rowInputs[colIdx - 1] || null;
+      }
+
+      if (targetInput) {
+        e.preventDefault(); // Prevent ArrowUp/ArrowDown from stepping the number when navigating
+        targetInput.focus();
+        targetInput.select();
+      }
+    });
+
+
+    
   }
 
   document.addEventListener("DOMContentLoaded", () => {

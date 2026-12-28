@@ -1,10 +1,7 @@
 (() => {
   "use strict";
 
-  // =========================================================================
-  // 1. CONSTANTS & STATE
-  // =========================================================================
-  const LOCAL_STORAGE_CANDIDATE_KEYS = [
+  const STORAGE_CANDIDATES = [
     "progres_attendance_v5",
     "attendanceAppData",
     "attendance_data",
@@ -12,104 +9,84 @@
     "attendanceState"
   ];
 
-  const RULES_KEY = "progres_eval_rules_v1";
-
-  const REGIME_PRESETS = {
-    exam_td_tp: { exam: 60, dw: 20, pw: 20 },
-    exam_tp: { exam: 60, dw: 0, pw: 40 },
-    exam_td: { exam: 60, dw: 40, pw: 0 }
-  };
+  const CONFIG_KEY = "progres_eval_config_v2";
+  const GRADES_KEY_PREFIX = "progres_eval_grades_v2_";
+  const PANELS_STATE_KEY = "progres_eval_panels_v1";
 
   const state = {
     sourceName: "",
     metadata: {},
     sessionDates: [],
     students: [],
-    keys: { overrides: "", dw: "", pw: "", exam: "" },
+    gradesKey: "",
+    grades: {}, // { studentKey: { dwExtra: [], pwDirect: "", pwSub: [], exam: "" } }
     rules: {
-      university: "الجامعة الجزائرية",
-      academicYear: "2026/2027",
       threshold: 3,
       mode: "gte",
-      warningOffset: 1,
-      presenceDenom: "recorded" // "recorded" | "planned"
+      maxPresenceScore: 20,
+      university: "جامعة ميلة — كلية الرياضيات والإعلام الآلي"
     },
-    overrides: {}, // { studentKey: { overridden: bool, note: "" } }
+    examConfig: { wExam: 60, wDw: 20, wPw: 20 },
     dwConfig: {
-      presenceWeight: 20,
+      presenceWeight: 25,
       extraCount: 2,
       extras: [
-        { label: "Quiz 1", max: 20, weight: 40 },
-        { label: "Quiz 2", max: 20, weight: 40 },
-        { label: "Project", max: 20, weight: 20 }
+        { name: "استجواب", weight: 50 },
+        { name: "مشاركة", weight: 25 },
+        { name: "واجب", weight: 0 }
       ]
     },
-    dwScores: {}, // { studentKey: [val1, val2, val3] }
     pwConfig: {
-      mode: "direct", // "direct" | "sub"
-      subCount: 3,
+      mode: "direct",
+      subCount: 2,
       subs: [
-        { label: "TP 1", max: 20, weight: 1 },
-        { label: "TP 2", max: 20, weight: 1 },
-        { label: "TP 3", max: 20, weight: 1 },
-        { label: "TP 4", max: 20, weight: 1 }
+        { name: "TP 1", weight: 50 },
+        { name: "TP 2", weight: 50 },
+        { name: "TP 3", weight: 0 },
+        { name: "TP 4", weight: 0 }
       ]
     },
-    pwScores: {}, // { studentKey: { direct: val, subs: [v1, v2, v3, v4] } }
-    examConfig: {
-      regime: "exam_td_tp",
-      wExam: 60,
-      wDw: 20,
-      wPw: 20
-    },
-    examScores: {}, // { studentKey: val }
     sortBy: "name_asc"
   };
 
-  // =========================================================================
-  // 2. DOM REFERENCES
-  // =========================================================================
   const dom = {
     badge: document.getElementById("dataSourceBadge"),
     banner: document.getElementById("statusBanner"),
-    university: document.getElementById("universityInput"),
-    academicYear: document.getElementById("academicYearInput"),
-    metaModule: document.getElementById("metaModuleVal"),
-    metaSpec: document.getElementById("metaSpecVal"),
-    metaGroup: document.getElementById("metaGroupVal"),
-    metaSemester: document.getElementById("metaSemesterVal"),
+    metaModule: document.getElementById("metaModule"),
+    metaSpec: document.getElementById("metaSpec"),
+    metaSemester: document.getElementById("metaSemester"),
+    metaGroup: document.getElementById("metaGroup"),
+    metaProf: document.getElementById("metaProf"),
+    metaSessions: document.getElementById("metaSessions"),
     threshold: document.getElementById("thresholdInput"),
     ruleMode: document.getElementById("ruleModeSelect"),
-    presenceDenom: document.getElementById("presenceDenomSelect"),
-    warningOffset: document.getElementById("warningOffsetInput"),
-    regime: document.getElementById("regimeSelect"),
+    maxPresence: document.getElementById("maxPresenceScoreInput"),
+    university: document.getElementById("universityInput"),
     wExam: document.getElementById("wExamInput"),
     wDw: document.getElementById("wDwInput"),
     wPw: document.getElementById("wPwInput"),
-    weightSumBadge: document.getElementById("weightSumBadge"),
+    regimeSumLabel: document.getElementById("regimeSumLabel"),
     dwPresenceWeight: document.getElementById("dwPresenceWeightInput"),
     dwExtraCount: document.getElementById("dwExtraCountSelect"),
     dwExtraConfigRow: document.getElementById("dwExtraConfigRow"),
     pwMode: document.getElementById("pwModeSelect"),
-    pwSubCountLabel: document.getElementById("pwSubCountLabel"),
+    pwSubCountWrap: document.getElementById("pwSubCountWrap"),
     pwSubCount: document.getElementById("pwSubCountSelect"),
     pwSubConfigRow: document.getElementById("pwSubConfigRow"),
+    kpiTotal: document.getElementById("kpiTotal"),
+    kpiPassed: document.getElementById("kpiPassed"),
+    kpiExcluded: document.getElementById("kpiExcluded"),
+    kpiAvgDw: document.getElementById("kpiAvgDw"),
+    kpiAvgFinal: document.getElementById("kpiAvgFinal"),
     search: document.getElementById("searchInput"),
     statusFilter: document.getElementById("statusFilter"),
     sortSelect: document.getElementById("sortSelect"),
-    kpiTotal: document.getElementById("kpiTotal"),
-    kpiSessions: document.getElementById("kpiSessions"),
-    kpiSessionsSub: document.getElementById("kpiSessionsSub"),
-    kpiWarning: document.getElementById("kpiWarning"),
-    kpiExcluded: document.getElementById("kpiExcluded"),
-    kpiOverridden: document.getElementById("kpiOverridden"),
-    kpiAvgFinal: document.getElementById("kpiAvgFinal"),
     thead: document.getElementById("evalTableHead"),
     tbody: document.getElementById("evalTableBody"),
     printReport: document.getElementById("printReport"),
-    jsonFileInput: document.getElementById("jsonFileInput"),
-    syncStorageBtn: document.getElementById("syncStorageBtn"),
+    syncBtn: document.getElementById("syncStorageBtn"),
     importJsonBtn: document.getElementById("importJsonBtn"),
+    jsonFileInput: document.getElementById("jsonFileInput"),
     exportFullCsvBtn: document.getElementById("exportFullCsvBtn"),
     exportFullJsonBtn: document.getElementById("exportFullJsonBtn"),
     exportDwCsvBtn: document.getElementById("exportDwCsvBtn"),
@@ -117,23 +94,10 @@
     printBtn: document.getElementById("printBtn")
   };
 
-  // =========================================================================
-  // 3. UTILITIES
-  // =========================================================================
   function esc(str) {
     return String(str ?? "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
-  }
-
-  function showBanner(msg, type = "success") {
-    dom.banner.textContent = msg;
-    dom.banner.className = `status-banner show ${type}`;
-  }
-
-  function hideBanner() {
-    dom.banner.className = "status-banner";
-    dom.banner.textContent = "";
   }
 
   function sanitizeKey(str) {
@@ -144,903 +108,543 @@
       .replace(/^_|_$/g, "") || "default";
   }
 
-  function todayISO() {
-    const d = new Date();
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  function showBanner(msg, type = "success") {
+    dom.banner.textContent = msg;
+    dom.banner.className = `status-banner show ${type}`;
   }
 
-  function isISODate(val) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(String(val || "").trim());
-  }
-
-  function fmt(num, digits = 2) {
-    return Number.isFinite(num) ? num.toFixed(digits) : "—";
-  }
-
-  function parseNum(val) {
-    if (val === "" || val === null || val === undefined) return null;
+  function num(val) {
     const n = parseFloat(val);
     return Number.isFinite(n) ? n : null;
   }
 
-  // =========================================================================
-  // 4. STORAGE & AUTO-DISCOVERY
-  // =========================================================================
-  const StorageLayer = {
-    loadRules() {
-      try {
-        const raw = localStorage.getItem(RULES_KEY);
-        if (raw) Object.assign(state.rules, JSON.parse(raw));
-      } catch (_) {}
-      dom.university.value = state.rules.university;
-      dom.academicYear.value = state.rules.academicYear;
-      dom.threshold.value = state.rules.threshold;
-      dom.ruleMode.value = state.rules.mode;
-      dom.presenceDenom.value = state.rules.presenceDenom;
-      dom.warningOffset.value = state.rules.warningOffset;
-    },
+  function saveConfig() {
+    state.rules = {
+      threshold: Math.max(1, parseInt(dom.threshold.value, 10) || 3),
+      mode: dom.ruleMode.value === "gt" ? "gt" : "gte",
+      maxPresenceScore: Math.max(1, parseFloat(dom.maxPresence.value) || 20),
+      university: dom.university.value.trim() || "جامعة ميلة — كلية الرياضيات والإعلام الآلي"
+    };
+    state.examConfig = {
+      wExam: parseFloat(dom.wExam.value) || 0,
+      wDw: parseFloat(dom.wDw.value) || 0,
+      wPw: parseFloat(dom.wPw.value) || 0
+    };
+    state.dwConfig.presenceWeight = parseFloat(dom.dwPresenceWeight.value) || 0;
+    state.dwConfig.extraCount = parseInt(dom.dwExtraCount.value, 10) || 0;
+    state.pwConfig.mode = dom.pwMode.value === "multi" ? "multi" : "direct";
+    state.pwConfig.subCount = parseInt(dom.pwSubCount.value, 10) || 2;
 
-    saveRules() {
-      state.rules = {
-        university: dom.university.value.trim() || "الجامعة الجزائرية",
-        academicYear: dom.academicYear.value.trim() || "2026/2027",
-        threshold: Math.max(1, parseInt(dom.threshold.value, 10) || 3),
-        mode: dom.ruleMode.value === "gt" ? "gt" : "gte",
-        warningOffset: Math.max(1, parseInt(dom.warningOffset.value, 10) || 1),
-        presenceDenom: dom.presenceDenom.value === "planned" ? "planned" : "recorded"
-      };
-      try { localStorage.setItem(RULES_KEY, JSON.stringify(state.rules)); } catch (_) {}
-    },
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify({
+        rules: state.rules,
+        examConfig: state.examConfig,
+        dwConfig: state.dwConfig,
+        pwConfig: state.pwConfig
+      }));
+    } catch (_) {}
+  }
 
-    initNamespaceKeys(meta) {
-      const modKey = sanitizeKey(meta.moduleId || meta.module || "default");
-      const grpKey = sanitizeKey(meta.group || "all");
-      state.keys = {
-        overrides: `eval_overrides_${modKey}_${grpKey}`,
-        dw: `eval_dw_${modKey}_${grpKey}`,
-        pw: `eval_pw_${modKey}_${grpKey}`,
-        exam: `eval_exam_${modKey}_${grpKey}`
-      };
-    },
-
-    // Fix #2: Merge configs instead of overwriting so schema updates keep defaults
-    loadNamespacedData() {
-      try {
-        const ov = localStorage.getItem(state.keys.overrides);
-        state.overrides = ov ? JSON.parse(ov) : {};
-      } catch (_) {
-        state.overrides = {};
+  function loadConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+      if (saved) {
+        if (saved.rules) Object.assign(state.rules, saved.rules);
+        if (saved.examConfig) Object.assign(state.examConfig, saved.examConfig);
+        if (saved.dwConfig) Object.assign(state.dwConfig, saved.dwConfig);
+        if (saved.pwConfig) Object.assign(state.pwConfig, saved.pwConfig);
       }
+    } catch (_) {}
 
-      try {
-        const dw = JSON.parse(localStorage.getItem(state.keys.dw) || "null");
-        if (dw && dw.config) {
-          const defaultExtras = state.dwConfig.extras;
-          state.dwConfig = { ...state.dwConfig, ...dw.config };
-          state.dwConfig.extras = defaultExtras.map((def, i) => ({
-            ...def,
-            ...(Array.isArray(dw.config.extras) ? dw.config.extras[i] : undefined)
-          }));
-        }
-        state.dwScores = (dw && dw.scores) ? dw.scores : {};
-      } catch (_) {
-        state.dwScores = {};
-      }
+    dom.threshold.value = state.rules.threshold;
+    dom.ruleMode.value = state.rules.mode;
+    dom.maxPresence.value = state.rules.maxPresenceScore;
+    dom.university.value = state.rules.university;
+    dom.wExam.value = state.examConfig.wExam;
+    dom.wDw.value = state.examConfig.wDw;
+    dom.wPw.value = state.examConfig.wPw;
+    dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
+    dom.dwExtraCount.value = state.dwConfig.extraCount;
+    dom.pwMode.value = state.pwConfig.mode;
+    dom.pwSubCount.value = state.pwConfig.subCount;
+  }
 
-      try {
-        const pw = JSON.parse(localStorage.getItem(state.keys.pw) || "null");
-        if (pw && pw.config) {
-          const defaultSubs = state.pwConfig.subs;
-          state.pwConfig = { ...state.pwConfig, ...pw.config };
-          state.pwConfig.subs = defaultSubs.map((def, i) => ({
-            ...def,
-            ...(Array.isArray(pw.config.subs) ? pw.config.subs[i] : undefined)
-          }));
-        }
-        state.pwScores = (pw && pw.scores) ? pw.scores : {};
-      } catch (_) {
-        state.pwScores = {};
-      }
+  function renderBuilderConfigs() {
+    // DW extra items
+    const count = state.dwConfig.extraCount;
+    dom.dwExtraConfigRow.innerHTML = Array.from({ length: count }, (_, i) => {
+      const item = state.dwConfig.extras[i] || { name: `تقييم ${i + 1}`, weight: 0 };
+      return `
+        <div class="extra-config-item">
+          <input type="text" class="js-dw-cfg-name" data-idx="${i}" value="${esc(item.name)}" placeholder="الاسم" />
+          <input type="number" class="js-dw-cfg-weight" data-idx="${i}" value="${item.weight}" min="0" max="100" title="الوزن %" />
+          <span>%</span>
+        </div>`;
+    }).join("");
 
-      try {
-        const ex = JSON.parse(localStorage.getItem(state.keys.exam) || "null");
-        if (ex && ex.config) {
-          state.examConfig = { ...state.examConfig, ...ex.config };
-        }
-        state.examScores = (ex && ex.scores) ? ex.scores : {};
-      } catch (_) {
-        state.examScores = {};
-      }
-    },
-
-    saveOverrides() {
-      if (!state.keys.overrides) return;
-      try { localStorage.setItem(state.keys.overrides, JSON.stringify(state.overrides)); } catch (_) {}
-    },
-
-    saveDW() {
-      if (!state.keys.dw) return;
-      try {
-        localStorage.setItem(state.keys.dw, JSON.stringify({
-          config: state.dwConfig,
-          scores: state.dwScores
-        }));
-      } catch (_) {}
-    },
-
-    savePW() {
-      if (!state.keys.pw) return;
-      try {
-        localStorage.setItem(state.keys.pw, JSON.stringify({
-          config: state.pwConfig,
-          scores: state.pwScores
-        }));
-      } catch (_) {}
-    },
-
-    saveExam() {
-      if (!state.keys.exam) return;
-      try {
-        localStorage.setItem(state.keys.exam, JSON.stringify({
-          config: state.examConfig,
-          scores: state.examScores
-        }));
-      } catch (_) {}
-    },
-
-    discoverFromLocalStorage() {
-      for (const key of LOCAL_STORAGE_CANDIDATE_KEYS) {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        try {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
-            return { data: parsed, source: `localStorage:${key}` };
-          }
-        } catch (_) {}
-      }
-
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key) continue;
-        try {
-          const parsed = JSON.parse(localStorage.getItem(key) || "null");
-          if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
-            return { data: parsed, source: `localStorage:${key}` };
-          }
-        } catch (_) {}
-      }
-      return null;
-    }
-  };
-
-  // =========================================================================
-  // 5. SCHEMA NORMALIZATION (Page 1 Compatibility)
-  // =========================================================================
-  const SchemaLayer = {
-    resolveFullName(s) {
-      return s.name || s.fullName || [s.lastName, s.firstName].filter(Boolean).join(" ") || "-";
-    },
-
-    normalizeAttendance(val) {
-      if (val === 0 || val === "0") return 0;
-      if (val === 1 || val === "1") return 1;
-      return -1;
-    },
-
-    normalizePayload(raw, sourceName) {
-      if (!raw || typeof raw !== "object") {
-        throw new Error("بنية ملف JSON غير صالحة.");
-      }
-      const rawStudents = Array.isArray(raw.students) ? raw.students : null;
-      const rawDates = Array.isArray(raw.sessionDates) ? raw.sessionDates : [];
-
-      if (!rawStudents || !rawStudents.length) {
-        throw new Error("لا توجد بيانات طلبة (students) في هذا المصدر.");
-      }
-
-      const m = raw.metadata || {};
-      const metadata = {
-        moduleId: String(m.moduleId || "").trim(),
-        module: String(m.module || "-").trim(),
-        moduleCode: String(m.moduleCode || "").trim(),
-        group: String(m.group || "-").trim(),
-        semester: String(m.semester || m.semesterName || "-").trim(),
-        specName: String(m.specName || m.specialty || "-").trim(),
-        professor: String(m.professor || "-").trim()
-      };
-
-      const sessionDates = rawDates.map((d) => String(d || "").trim());
-
-      const students = rawStudents.map((s, idx) => {
-        const fullName = this.resolveFullName(s);
-        const key = String(s.matricule || s.id || fullName || idx).trim();
-        const rawAtt = Array.isArray(s.attendance) ? s.attendance : [];
-        const len = Math.max(sessionDates.length, rawAtt.length);
-        const attendance = Array.from({ length: len }, (_, i) => this.normalizeAttendance(rawAtt[i]));
-        return {
-          key,
-          id: s.id ?? idx + 1,
-          matricule: String(s.matricule || "").trim() || "—",
-          fullName,
-          attendance
-        };
-      });
-
-      return { sourceName, metadata, sessionDates, students };
-    }
-  };
-
-  // =========================================================================
-  // 6. ATTENDANCE, DW, PW & FINAL GRADE ENGINES
-  // =========================================================================
-  const EvalEngine = {
-    getSessionStats() {
-      const planned = state.sessionDates.length;
-      let recorded = 0;
-      for (let i = 0; i < planned; i++) {
-        if (state.students.some((s) => s.attendance[i] === 0 || s.attendance[i] === 1)) {
-          recorded++;
-        }
-      }
-      return { planned, recorded };
-    },
-
-    computeDW(studentKey, presenceScore20) {
-      const cfg = state.dwConfig;
-      const arr = state.dwScores[studentKey] || [];
-      let weightedSum = 0;
-      let totalWeight = 0;
-
-      const pW = parseNum(cfg.presenceWeight) ?? 0;
-      if (pW > 0 && Number.isFinite(presenceScore20)) {
-        weightedSum += presenceScore20 * pW;
-        totalWeight += pW;
-      }
-
-      for (let i = 0; i < cfg.extraCount; i++) {
-        const item = cfg.extras[i];
-        const rawScore = parseNum(arr[i]);
-        const max = Math.max(0.01, parseNum(item.max) ?? 20);
-        const w = Math.max(0, parseNum(item.weight) ?? 0);
-        if (rawScore !== null && w > 0) {
-          const normalized20 = Math.min(20, Math.max(0, (rawScore / max) * 20));
-          weightedSum += normalized20 * w;
-          totalWeight += w;
-        }
-      }
-
-      return totalWeight > 0 ? weightedSum / totalWeight : null;
-    },
-
-    computePW(studentKey) {
-      const cfg = state.pwConfig;
-      const entry = state.pwScores[studentKey] || { direct: "", subs: [] };
-      if (cfg.mode === "direct") {
-        const d = parseNum(entry.direct);
-        return d === null ? null : Math.min(20, Math.max(0, d));
-      }
-
-      let weightedSum = 0;
-      let totalWeight = 0;
-      const subs = entry.subs || [];
-      for (let i = 0; i < cfg.subCount; i++) {
-        const item = cfg.subs[i];
-        const raw = parseNum(subs[i]);
-        const max = Math.max(0.01, parseNum(item.max) ?? 20);
-        const w = Math.max(0, parseNum(item.weight) ?? 1);
-        if (raw !== null && w > 0) {
-          const norm20 = Math.min(20, Math.max(0, (raw / max) * 20));
-          weightedSum += norm20 * w;
-          totalWeight += w;
-        }
-      }
-      return totalWeight > 0 ? weightedSum / totalWeight : null;
-    },
-
-    // Fix #1: Distinguish true final grade (all active weights entered) vs partial preview
-    computeFinal(dw20, pw20, examRaw) {
-      const { wExam, wDw, wPw } = state.examConfig;
-      const sum = wExam + wDw + wPw;
-      if (sum !== 100) return { value: null, isPartial: false };
-
-      let total = 0;
-      let usedWeight = 0;
-      let missingRequired = false;
-
-      if (wExam > 0) {
-        if (examRaw !== null) {
-          total += Math.min(20, Math.max(0, examRaw)) * wExam;
-          usedWeight += wExam;
-        } else {
-          missingRequired = true;
-        }
-      }
-      if (wDw > 0) {
-        if (dw20 !== null) {
-          total += dw20 * wDw;
-          usedWeight += wDw;
-        } else {
-          missingRequired = true;
-        }
-      }
-      if (wPw > 0) {
-        if (pw20 !== null) {
-          total += pw20 * wPw;
-          usedWeight += wPw;
-        } else {
-          missingRequired = true;
-        }
-      }
-
-      if (usedWeight === 0) return { value: null, isPartial: false };
-      return {
-        value: total / usedWeight,
-        isPartial: missingRequired
-      };
-    },
-
-    evaluateStudent(student, sessionStats) {
-      const absenceDates = [];
-      let presentCount = 0;
-
-      student.attendance.forEach((v, idx) => {
-        if (v === 0) {
-          absenceDates.push(isISODate(state.sessionDates[idx]) ? state.sessionDates[idx] : `S${idx + 1}`);
-        } else if (v === 1) {
-          presentCount++;
-        }
-      });
-
-      const totalAbsences = absenceDates.length;
-      const denom = state.rules.presenceDenom === "planned"
-        ? sessionStats.planned
-        : sessionStats.recorded;
-      const presenceScore20 = denom > 0 ? (presentCount / denom) * 20 : 20;
-
-      const ov = state.overrides[student.key] || { overridden: false, note: "" };
-      const hitsThreshold = state.rules.mode === "gte"
-        ? totalAbsences >= state.rules.threshold
-        : totalAbsences > state.rules.threshold;
-
-      let status = "safe";
-      if (ov.overridden) status = "overridden";
-      else if (hitsThreshold) status = "excluded";
-      else if (totalAbsences >= Math.max(1, state.rules.threshold - state.rules.warningOffset)) status = "warning";
-
-      const dw20 = this.computeDW(student.key, presenceScore20);
-      const pw20 = this.computePW(student.key);
-      const examScore = parseNum(state.examScores[student.key]);
-      const finalRes = this.computeFinal(dw20, pw20, examScore);
-      const finalAvg = finalRes.value;
-      const finalIsPartial = finalRes.isPartial;
-      const rattrapage = finalAvg !== null && !finalIsPartial && finalAvg < 10;
-
-      return {
-        ...student,
-        presentCount,
-        totalAbsences,
-        absenceDates,
-        presenceScore20,
-        overridden: Boolean(ov.overridden),
-        note: String(ov.note || ""),
-        status,
-        dw20,
-        pw20,
-        examScore,
-        finalAvg,
-        finalIsPartial,
-        rattrapage
-      };
-    },
-
-    evaluateAll() {
-      const stats = this.getSessionStats();
-      return {
-        stats,
-        records: state.students.map((s) => this.evaluateStudent(s, stats))
-      };
-    },
-
-    filterAndSort(records) {
-      const q = dom.search.value.trim().toLowerCase();
-      const flt = dom.statusFilter.value;
-
-      const filtered = records.filter((r) => {
-        if (flt === "rattrapage" && !r.rattrapage) return false;
-        else if (flt !== "all" && flt !== "rattrapage" && r.status !== flt) return false;
-        if (q) {
-          const hay = `${r.matricule} ${r.fullName} ${r.note}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      const s = state.sortBy;
-      filtered.sort((a, b) => {
-        if (s === "name_asc") return a.fullName.localeCompare(b.fullName, ["ar", "fr", "en"]);
-        if (s === "matricule_asc") return a.matricule.localeCompare(b.matricule);
-        if (s === "abs_desc") return b.totalAbsences - a.totalAbsences;
-        if (s === "dw_desc") return (b.dw20 ?? -1) - (a.dw20 ?? -1);
-        if (s === "pw_desc") return (b.pw20 ?? -1) - (a.pw20 ?? -1);
-        if (s === "final_desc") return (b.finalAvg ?? -1) - (a.finalAvg ?? -1);
-        return 0;
-      });
-      return filtered;
-    }
-  };
-
-  // =========================================================================
-  // 7. RENDERING
-  // =========================================================================
-  const STATUS_LABELS = {
-    safe: "آمن (Safe)",
-    warning: "إنذار (Warning)",
-    excluded: "مقصى (Excluded)",
-    overridden: "استثناء"
-  };
-
-  const RenderLayer = {
-    renderMeta() {
-      const m = state.metadata;
-      dom.metaModule.textContent = m.moduleCode ? `${m.moduleCode} — ${m.module}` : (m.module || "—");
-      dom.metaSpec.textContent = m.specName || "—";
-      dom.metaGroup.textContent = m.group || "—";
-      dom.metaSemester.textContent = m.semester || "—";
-    },
-
-    renderBuilders() {
-      dom.regime.value = state.examConfig.regime;
-      dom.wExam.value = state.examConfig.wExam;
-      dom.wDw.value = state.examConfig.wDw;
-      dom.wPw.value = state.examConfig.wPw;
-      const sum = Number(state.examConfig.wExam) + Number(state.examConfig.wDw) + Number(state.examConfig.wPw);
-      dom.weightSumBadge.textContent = `المجموع: ${sum}%`;
-      dom.weightSumBadge.className = sum === 100 ? "weight-sum-badge" : "weight-sum-badge invalid";
-
-      dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
-      dom.dwExtraCount.value = state.dwConfig.extraCount;
-      let dwHtml = "";
-      for (let i = 0; i < state.dwConfig.extraCount; i++) {
-        const it = state.dwConfig.extras[i];
-        dwHtml += `
-          <div class="extra-item-box">
-            <div>
-              <label>تسمية التقييم ${i + 1}</label>
-              <input type="text" class="js-dw-cfg-label" data-idx="${i}" value="${esc(it.label)}" />
-            </div>
-            <div>
-              <label>السلم (Max)</label>
-              <input type="number" class="js-dw-cfg-max num-input" data-idx="${i}" min="1" max="100" value="${it.max}" />
-            </div>
-            <div>
-              <label>الوزن %</label>
-              <input type="number" class="js-dw-cfg-weight num-input" data-idx="${i}" min="0" max="100" value="${it.weight}" />
-            </div>
-          </div>`;
-      }
-      dom.dwExtraConfigRow.innerHTML = dwHtml;
-
-      dom.pwMode.value = state.pwConfig.mode;
-      const isSub = state.pwConfig.mode === "sub";
-      dom.pwSubCountLabel.hidden = !isSub;
-      dom.pwSubCount.hidden = !isSub;
-      dom.pwSubConfigRow.hidden = !isSub;
-      dom.pwSubCount.value = state.pwConfig.subCount;
-
-      if (isSub) {
-        let pwHtml = "";
-        for (let i = 0; i < state.pwConfig.subCount; i++) {
-          const it = state.pwConfig.subs[i];
-          pwHtml += `
-            <div class="extra-item-box">
-              <div>
-                <label>تسمية TP ${i + 1}</label>
-                <input type="text" class="js-pw-cfg-label" data-idx="${i}" value="${esc(it.label)}" />
-              </div>
-              <div>
-                <label>السلم (Max)</label>
-                <input type="number" class="js-pw-cfg-max num-input" data-idx="${i}" min="1" max="100" value="${it.max}" />
-              </div>
-              <div>
-                <label>المعامل</label>
-                <input type="number" class="js-pw-cfg-weight num-input" data-idx="${i}" min="0" max="10" step="0.5" value="${it.weight}" />
-              </div>
-            </div>`;
-        }
-        dom.pwSubConfigRow.innerHTML = pwHtml;
-      }
-    },
-
-    renderTableHeader() {
-      let dwCols = "";
-      for (let i = 0; i < state.dwConfig.extraCount; i++) {
-        dwCols += `<th class="col-dw">${esc(state.dwConfig.extras[i].label)}<br><small>/${state.dwConfig.extras[i].max}</small></th>`;
-      }
-
-      let pwCols = "";
-      if (state.pwConfig.mode === "direct") {
-        pwCols = `<th class="col-pw">PW / TP<br><small>/20</small></th>`;
-      } else {
-        for (let i = 0; i < state.pwConfig.subCount; i++) {
-          pwCols += `<th class="col-pw">${esc(state.pwConfig.subs[i].label)}<br><small>/${state.pwConfig.subs[i].max}</small></th>`;
-        }
-        pwCols += `<th class="col-pw">معدل PW<br><small>/20</small></th>`;
-      }
-
-      dom.thead.innerHTML = `
-        <tr>
-          <th class="id-col">#</th>
-          <th class="mat-col">Matricule</th>
-          <th class="name-col">الاسم الكامل</th>
-          <th>الغياب</th>
-          <th>الحالة</th>
-          <th>استثناء</th>
-          <th>ملاحظة</th>
-          <th class="col-dw">الحضور<br><small>/20</small></th>
-          ${dwCols}
-          <th class="col-dw">DW (TD)<br><small>/20</small></th>
-          ${pwCols}
-          <th class="col-exam">Exam<br><small>/20</small></th>
-          <th class="col-exam">المعدل النهائي<br><small>/20</small></th>
-        </tr>`;
-    },
-
-    renderKPIs(records, stats) {
-      dom.kpiTotal.textContent = records.length;
-      dom.kpiSessions.textContent = stats.recorded;
-      dom.kpiSessionsSub.textContent = `من أصل ${stats.planned} مبرمجة`;
-      dom.kpiWarning.textContent = records.filter((r) => r.status === "warning").length;
-      dom.kpiExcluded.textContent = records.filter((r) => r.status === "excluded").length;
-      dom.kpiOverridden.textContent = records.filter((r) => r.status === "overridden").length;
-
-      const finals = records
-        .filter((r) => r.finalAvg !== null && !r.finalIsPartial)
-        .map((r) => r.finalAvg);
-      dom.kpiAvgFinal.textContent = finals.length
-        ? fmt(finals.reduce((a, b) => a + b, 0) / finals.length)
-        : "—";
-    },
-
-    renderEmptyState(msg) {
-      const colSpan = 10 + state.dwConfig.extraCount + (state.pwConfig.mode === "sub" ? state.pwConfig.subCount : 0);
-      dom.tbody.innerHTML = `
-        <tr>
-          <td colspan="${colSpan}" class="empty-state">
-            <h2>لا توجد بيانات للعرض حالياً</h2>
-            <p>${esc(msg)}</p>
-            <div class="empty-actions">
-              <button type="button" class="purple" id="emptyImportBtn">📂 استيراد ملف JSON من الصفحة 1</button>
-              <a href="attendance_progres_v2_5_2.html" class="nav-btn">↩ الذهاب إلى الصفحة 1</a>
-            </div>
-          </td>
-        </tr>`;
-      const btn = document.getElementById("emptyImportBtn");
-      if (btn) btn.addEventListener("click", () => dom.jsonFileInput.click());
-    },
-
-    renderRows(records) {
-      if (!records.length) {
-        this.renderEmptyState("لا توجد نتائج مطابقة للبحث أو التصفية الحالية.");
-        return;
-      }
-
-      dom.tbody.innerHTML = records.map((r, idx) => {
-        const rowClass =
-          r.status === "excluded" ? "row-excluded" :
-          r.status === "warning" ? "row-warning" :
-          r.status === "overridden" ? "row-overridden" : "";
-
-        const dwArr = state.dwScores[r.key] || [];
-        let dwInputs = "";
-        for (let i = 0; i < state.dwConfig.extraCount; i++) {
-          const val = dwArr[i] ?? "";
-          dwInputs += `<td class="center-col"><input type="number" step="0.25" min="0" max="${state.dwConfig.extras[i].max}" class="grade-input js-dw-score" data-key="${esc(r.key)}" data-idx="${i}" value="${esc(val)}" /></td>`;
-        }
-
-        const pwObj = state.pwScores[r.key] || { direct: "", subs: [] };
-        let pwCells = "";
-        if (state.pwConfig.mode === "direct") {
-          pwCells = `<td class="center-col"><input type="number" step="0.25" min="0" max="20" class="grade-input js-pw-direct" data-key="${esc(r.key)}" value="${esc(pwObj.direct ?? "")}" /></td>`;
-        } else {
-          const subs = pwObj.subs || [];
-          for (let i = 0; i < state.pwConfig.subCount; i++) {
-            pwCells += `<td class="center-col"><input type="number" step="0.25" min="0" max="${state.pwConfig.subs[i].max}" class="grade-input js-pw-sub" data-key="${esc(r.key)}" data-idx="${i}" value="${esc(subs[i] ?? "")}" /></td>`;
-          }
-          pwCells += `<td class="center-col"><span class="score-pill pw js-pw-badge" data-key="${esc(r.key)}">${fmt(r.pw20)}</span></td>`;
-        }
-
-        const exVal = state.examScores[r.key] ?? "";
-        const finalClass = r.finalAvg === null
-          ? "empty"
-          : (r.finalIsPartial ? "empty" : (r.finalAvg >= 10 ? "pass" : "fail"));
-        const finalText = r.finalAvg === null
-          ? "—"
-          : (r.finalIsPartial ? `${fmt(r.finalAvg)}*` : fmt(r.finalAvg));
-        const rattHtml = r.rattrapage
-          ? `<br><span class="ratt-flag">استدراك</span>`
-          : (r.finalIsPartial ? `<br><small style="color:#627d98;">جزئي</small>` : "");
-
+    // PW sub items
+    const isMulti = state.pwConfig.mode === "multi";
+    dom.pwSubCountWrap.hidden = !isMulti;
+    dom.pwSubConfigRow.hidden = !isMulti;
+    if (isMulti) {
+      dom.pwSubConfigRow.innerHTML = Array.from({ length: state.pwConfig.subCount }, (_, i) => {
+        const item = state.pwConfig.subs[i] || { name: `TP ${i + 1}`, weight: 0 };
         return `
-          <tr class="${rowClass}" data-key="${esc(r.key)}">
-            <td class="id-col">${idx + 1}</td>
-            <td class="mat-col">${esc(r.matricule)}</td>
-            <td class="name-col">${esc(r.fullName)}</td>
-            <td class="center-col"><strong>${r.totalAbsences}</strong></td>
-            <td class="center-col"><span class="status-badge ${r.status}">${STATUS_LABELS[r.status]}</span></td>
-            <td class="center-col">
-              <label class="override-wrap">
-                <input type="checkbox" class="js-override-cb" data-key="${esc(r.key)}" ${r.overridden ? "checked" : ""} />
-              </label>
-            </td>
-            <td class="center-col">
-              <input type="text" class="note-input js-note-input" data-key="${esc(r.key)}" value="${esc(r.note)}" placeholder="ملاحظة..." />
-            </td>
-            <td class="center-col"><span class="score-pill empty">${fmt(r.presenceScore20)}</span></td>
-            ${dwInputs}
-            <td class="center-col"><span class="score-pill dw js-dw-badge" data-key="${esc(r.key)}">${fmt(r.dw20)}</span></td>
-            ${pwCells}
-            <td class="center-col"><input type="number" step="0.25" min="0" max="20" class="grade-input js-exam-score" data-key="${esc(r.key)}" value="${esc(exVal)}" /></td>
-            <td class="center-col">
-              <span class="score-pill ${finalClass} js-final-badge" data-key="${esc(r.key)}" title="${r.finalIsPartial ? "معدل جزئي — لم يتم إدخال جميع التقييمات" : "المعدل النهائي"}">${finalText}</span>
-              <span class="js-ratt-slot" data-key="${esc(r.key)}">${rattHtml}</span>
-            </td>
-          </tr>`;
+          <div class="extra-config-item">
+            <input type="text" class="js-pw-cfg-name" data-idx="${i}" value="${esc(item.name)}" placeholder="الاسم" />
+            <input type="number" class="js-pw-cfg-weight" data-idx="${i}" value="${item.weight}" min="0" max="100" title="الوزن %" />
+            <span>%</span>
+          </div>`;
       }).join("");
-    },
+    }
 
-    renderPrintView(records, stats) {
-      const m = state.metadata;
-      const rows = records.map((r, i) => `
-        <tr>
-          <td style="text-align:center;">${i + 1}</td>
-          <td style="text-align:center; direction:ltr;">${esc(r.matricule)}</td>
-          <td>${esc(r.fullName)}</td>
-          <td style="text-align:center;">${r.totalAbsences}</td>
-          <td style="text-align:center;">${STATUS_LABELS[r.status]}</td>
-          <td style="text-align:center;">${fmt(r.presenceScore20)}</td>
-          <td style="text-align:center;"><strong>${fmt(r.dw20)}</strong></td>
-          <td style="text-align:center;"><strong>${fmt(r.pw20)}</strong></td>
-          <td style="text-align:center;">${r.examScore !== null ? fmt(r.examScore) : "-"}</td>
-          <td style="text-align:center;"><strong>${r.finalAvg !== null ? (r.finalIsPartial ? `${fmt(r.finalAvg)}*` : fmt(r.finalAvg)) : "—"}</strong>${r.rattrapage ? " (استدراك)" : (r.finalIsPartial ? " (جزئي)" : "")}</td>
-          <td>${esc(r.note || "-")}</td>
-        </tr>`).join("");
+    const sum = state.examConfig.wExam + state.examConfig.wDw + state.examConfig.wPw;
+    dom.regimeSumLabel.textContent = `${sum}%`;
+    dom.regimeSumLabel.className = Math.abs(sum - 100) < 0.01 ? "sum-badge ok" : "sum-badge err";
+  }
 
-      dom.printReport.innerHTML = `
-        <div class="print-header">
-          <h2>${esc(state.rules.university)} — محضر التقييم البيداغوجي والإقصاء</h2>
-          <div class="print-meta-grid">
-            <div><strong>السنة الجامعية:</strong> ${esc(state.rules.academicYear)}</div>
-            <div><strong>السداسي:</strong> ${esc(m.semester || "-")}</div>
-            <div><strong>التخصص:</strong> ${esc(m.specName || "-")}</div>
-            <div><strong>المقياس:</strong> ${esc(m.moduleCode ? `${m.moduleCode} - ${m.module}` : (m.module || "-"))}</div>
-            <div><strong>الفوج:</strong> ${esc(m.group || "-")}</div>
-            <div><strong>الحصص المسجلة:</strong> ${stats.recorded} / ${stats.planned}</div>
-            <div><strong>الأوزان:</strong> Exam ${state.examConfig.wExam}% | DW ${state.examConfig.wDw}% | PW ${state.examConfig.wPw}%</div>
-            <div><strong>عتبة الإقصاء:</strong> ${state.rules.mode === "gte" ? "≥" : ">"} ${state.rules.threshold}</div>
-            <div><strong>التاريخ:</strong> <span dir="ltr">${todayISO()}</span></div>
+  function initGradesKey(meta) {
+    const modKey = sanitizeKey(meta.moduleId || meta.module || "default");
+    const grpKey = sanitizeKey(meta.group || "all");
+    state.gradesKey = `${GRADES_KEY_PREFIX}${modKey}_${grpKey}`;
+    try {
+      state.grades = JSON.parse(localStorage.getItem(state.gradesKey) || "{}") || {};
+    } catch (_) {
+      state.grades = {};
+    }
+  }
+
+  function saveGrades() {
+    if (!state.gradesKey) return;
+    try { localStorage.setItem(state.gradesKey, JSON.stringify(state.grades)); } catch (_) {}
+  }
+
+  function discoverFromLocalStorage() {
+    for (const key of STORAGE_CANDIDATES) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
+          return { data: parsed, source: `localStorage:${key}` };
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function normalizePayload(raw, sourceName) {
+    if (!raw || !Array.isArray(raw.students) || !raw.students.length) {
+      throw new Error("لا توجد بيانات طلبة صالحة في هذا المصدر.");
+    }
+    const m = raw.metadata || {};
+    const metadata = {
+      moduleId: String(m.moduleId || "").trim(),
+      module: String(m.module || m.course || "—").trim(),
+      specName: String(m.specName || m.specialty || "—").trim(),
+      semester: String(m.semesterName || m.semester || "—").trim(),
+      group: String(m.group || "—").trim(),
+      professor: String(m.professor || "—").trim()
+    };
+    const sessionDates = Array.isArray(raw.sessionDates) ? raw.sessionDates : [];
+    const students = raw.students.map((s, idx) => {
+      const fullName = s.fullName || s.name || [s.lastName, s.firstName].filter(Boolean).join(" ") || "—";
+      const key = String(s.matricule || s.id || fullName || idx).trim();
+      const att = Array.isArray(s.attendance) ? s.attendance : [];
+      let present = 0;
+      let absent = 0;
+      att.forEach((v) => {
+        if (v === 1 || v === "1") present++;
+        else if (v === 0 || v === "0") absent++;
+      });
+      return {
+        key,
+        matricule: String(s.matricule || "—").trim(),
+        fullName,
+        present,
+        absent
+      };
+    });
+    return { sourceName, metadata, sessionDates, students };
+  }
+
+  function computeRecord(s) {
+    const g = state.grades[s.key] || { dwExtra: [], pwDirect: "", pwSub: [], exam: "" };
+    const recorded = s.present + s.absent;
+    const presenceScore = recorded > 0 ? (s.present / recorded) * state.rules.maxPresenceScore : state.rules.maxPresenceScore;
+
+    const hitsExclusion = state.rules.mode === "gte"
+      ? s.absent >= state.rules.threshold
+      : s.absent > state.rules.threshold;
+    const status = hitsExclusion ? "excluded" : "safe";
+
+    // DW calculation
+    let dwSumW = state.dwConfig.presenceWeight;
+    let dwWeighted = presenceScore * state.dwConfig.presenceWeight;
+    for (let i = 0; i < state.dwConfig.extraCount; i++) {
+      const w = parseFloat(state.dwConfig.extras[i]?.weight) || 0;
+      const val = num(g.dwExtra?.[i]);
+      if (w > 0 && val !== null) {
+        dwWeighted += val * w;
+        dwSumW += w;
+      }
+    }
+    const dwScore = dwSumW > 0 ? Math.min(20, dwWeighted / dwSumW) : 0;
+
+    // PW calculation
+    let pwScore = null;
+    if (state.pwConfig.mode === "direct") {
+      pwScore = num(g.pwDirect);
+    } else {
+      let pwSumW = 0;
+      let pwWeighted = 0;
+      for (let i = 0; i < state.pwConfig.subCount; i++) {
+        const w = parseFloat(state.pwConfig.subs[i]?.weight) || 0;
+        const val = num(g.pwSub?.[i]);
+        if (w > 0 && val !== null) {
+          pwWeighted += val * w;
+          pwSumW += w;
+        }
+      }
+      if (pwSumW > 0) pwScore = Math.min(20, pwWeighted / pwSumW);
+    }
+
+    // Final calculation
+    const examScore = num(g.exam);
+    const totalW = state.examConfig.wExam + state.examConfig.wDw + state.examConfig.wPw;
+    let finalScore = null;
+    if (totalW > 0) {
+      let acc = dwScore * state.examConfig.wDw;
+      let usedW = state.examConfig.wDw;
+      if (pwScore !== null && state.examConfig.wPw > 0) {
+        acc += pwScore * state.examConfig.wPw;
+        usedW += state.examConfig.wPw;
+      }
+      if (examScore !== null && state.examConfig.wExam > 0) {
+        acc += examScore * state.examConfig.wExam;
+        usedW += state.examConfig.wExam;
+      }
+      if (usedW > 0) finalScore = Math.min(20, acc / usedW);
+    }
+
+    return { ...s, g, presenceScore, status, dwScore, pwScore, examScore, finalScore };
+  }
+
+  function updatePanelSummaries() {
+    const metaEl = document.getElementById("metaSummaryPreview");
+    if (metaEl) {
+      metaEl.textContent = [state.metadata.module, state.metadata.group, state.metadata.semester]
+        .filter((v) => v && v !== "—")
+        .join(" • ");
+    }
+    const rulesEl = document.getElementById("rulesSummaryPreview");
+    if (rulesEl) {
+      rulesEl.textContent = `${state.rules.mode === "gte" ? "≥" : ">"} ${state.rules.threshold} غياب`;
+    }
+    const regimeEl = document.getElementById("regimeSummaryPreview");
+    if (regimeEl) {
+      regimeEl.textContent = `Exam ${state.examConfig.wExam}% | DW ${state.examConfig.wDw}% | PW ${state.examConfig.wPw}%`;
+    }
+    const dwEl = document.getElementById("dwSummaryPreview");
+    if (dwEl) {
+      dwEl.textContent = `الحضور ${state.dwConfig.presenceWeight}% + ${state.dwConfig.extraCount} تقييمات`;
+    }
+    const pwEl = document.getElementById("pwSummaryPreview");
+    if (pwEl) {
+      pwEl.textContent = state.pwConfig.mode === "direct" ? "إدخال مباشر" : `${state.pwConfig.subCount} TP فرعي`;
+    }
+  }
+
+  function renderMeta() {
+    const m = state.metadata;
+    dom.metaModule.textContent = m.module || "—";
+    dom.metaSpec.textContent = m.specName || "—";
+    dom.metaSemester.textContent = m.semester || "—";
+    dom.metaGroup.textContent = m.group || "—";
+    dom.metaProf.textContent = m.professor || "—";
+    dom.metaSessions.textContent = state.sessionDates.length;
+  }
+
+  function renderPrintView(records) {
+    const m = state.metadata || {};
+    const specVal = m.specName || m.specialty || "—";
+    const modVal = m.module || "—";
+    const semVal = m.semester || "—";
+    const grpVal = m.group || "—";
+    const profVal = m.professor || "—";
+    const todayAr = new Date().toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric" });
+
+    const rows = records.map((r, i) => `
+      <tr>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${i + 1}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center; direction:ltr; font-family:monospace;">${esc(r.matricule)}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:right; font-weight:bold;">${esc(r.fullName)}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.present}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.absent}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.dwScore.toFixed(2)}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.pwScore !== null ? r.pwScore.toFixed(2) : "—"}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.examScore !== null ? r.examScore.toFixed(2) : "—"}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center; font-weight:bold;">${r.finalScore !== null ? r.finalScore.toFixed(2) : "—"}</td>
+        <td style="padding:5px 6px; border:1px solid #000; text-align:center;">${r.status === "excluded" ? "مقصى" : "آمن"}</td>
+      </tr>`).join("");
+
+    dom.printReport.innerHTML = `
+      <div style="background:white; padding:4mm 10mm 10mm 10mm; font-family:'Times New Roman','Traditional Arabic',serif; direction:rtl; color:#000; width:100%; box-sizing:border-box;">
+        <div style="text-align:center; margin-bottom:10px;">
+          <div style="font-size:14px; font-weight:600;">الجمهورية الجزائرية الديمقراطية الشعبية</div>
+          <div style="font-size:11px; color:#333;">People's Democratic Republic of Algeria</div>
+          <div style="font-size:14px; font-weight:600; margin-top:2px;">وزارة التعليم العالي والبحث العلمي</div>
+          <div style="font-size:11px; color:#333;">Ministry of Higher Education and Scientific Research</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 12px 0; border-bottom:1px solid #000; padding-bottom:8px;">
+          <div style="flex:1; text-align:right;">
+            <div style="font-size:16px; font-weight:700;">جامعة ميلة</div>
+            <div style="font-size:13px; font-weight:600;">كلية الرياضيات والإعلام الآلي</div>
+            <div style="font-size:12px;">قسم الإعلام الآلي</div>
+          </div>
+          <div style="flex-shrink:0; text-align:center; padding:0 16px;">
+            <img src="logo.png" alt="شعار الجامعة" style="height:75px; width:auto; display:block; margin:0 auto;" onerror="this.style.display='none';" />
+          </div>
+          <div style="flex:1; text-align:left; direction:ltr;">
+            <div style="font-size:16px; font-weight:700;">Mila University</div>
+            <div style="font-size:13px; font-weight:600;">Faculty of Mathematics and Computer Science</div>
+            <div style="font-size:12px;">Department of Computer Science</div>
           </div>
         </div>
-        <table class="print-table">
+
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin:6px 0 10px 0;">
+          <span>ميلة في: ${todayAr}</span>
+          <span dir="ltr">Mila, ${new Date().toLocaleDateString("en-GB")}</span>
+        </div>
+
+        <div style="font-size:18px; font-weight:bold; text-align:center; margin:6px 0; text-decoration:underline;">
+          كشف التقييم والنقاط
+        </div>
+        <div style="font-size:11.5px; text-align:center; color:#444; margin-bottom:12px;">
+          Student Evaluation &amp; Grading Report
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 14px; font-size:12.5px; border:1px solid #000; padding:8px 12px; margin-bottom:12px; background:#f8f8f8;">
+          <div><strong>التخصص:</strong> ${esc(specVal)}</div>
+          <div><strong>المقياس:</strong> ${esc(modVal)}</div>
+          <div><strong>السداسي:</strong> ${esc(semVal)}</div>
+          <div><strong>الفوج:</strong> ${esc(grpVal)}</div>
+          <div><strong>الأستاذ(ة):</strong> ${esc(profVal)}</div>
+          <div><strong>عدد الطلبة:</strong> ${records.length}</div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; border:1px solid #000; font-size:11px;">
           <thead>
-            <tr>
-              <th>#</th>
-              <th>Matricule</th>
-              <th>الاسم الكامل</th>
-              <th>الغياب</th>
-              <th>الحالة</th>
-              <th>الحضور /20</th>
-              <th>DW /20</th>
-              <th>PW /20</th>
-              <th>Exam /20</th>
-              <th>المعدل النهائي /20</th>
-              <th>ملاحظة</th>
+            <tr style="background:#eaeaea;">
+              <th style="padding:6px; border:1px solid #000; text-align:center;">#</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">Matricule</th>
+              <th style="padding:6px; border:1px solid #000; text-align:right;">الاسم الكامل</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">الحضور</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">الغياب</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">DW/TD</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">PW/TP</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">Exam</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">المعدل</th>
+              <th style="padding:6px; border:1px solid #000; text-align:center;">الحالة</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <div class="print-signatures">
-          <div>إمضاء الأستاذ(ة):<br><br>______________________</div>
-          <div>إمضاء رئيس القسم:<br><br>______________________</div>
-        </div>`;
-    },
 
-    // Fix #3: Lightweight table-only re-render for search, filter, and sort
-    renderTableOnly() {
-      if (!state.students.length) {
-        this.renderEmptyState("لم يتم العثور على بيانات حضور في localStorage. افتح الصفحة 1 أولاً أو استورد ملف JSON.");
-        return;
-      }
-      const { stats, records } = EvalEngine.evaluateAll();
-      this.renderKPIs(records, stats);
-      const visible = EvalEngine.filterAndSort(records);
-      this.renderRows(visible);
-    },
+        <div style="display:flex; justify-content:space-between; margin-top:26px; padding:0 24px; font-size:13px; font-weight:bold;">
+          <div>إمضاء الأستاذ(ة):<br><br><br>______________________</div>
+          <div>رئيس قسم الإعلام الآلي:<br><br><br>______________________</div>
+        </div>
+      </div>`;
+  }
 
-    renderAll() {
-      this.renderMeta();
-      this.renderBuilders();
-      this.renderTableHeader();
-      if (!state.students.length) {
-        this.renderEmptyState("لم يتم العثور على بيانات حضور في localStorage. افتح الصفحة 1 أولاً أو استورد ملف JSON.");
-        return;
-      }
-      const { stats, records } = EvalEngine.evaluateAll();
-      this.renderKPIs(records, stats);
-      const visible = EvalEngine.filterAndSort(records);
-      this.renderRows(visible);
-      this.renderPrintView(visible, stats);
+  function renderAll() {
+    renderMeta();
+    renderBuilderConfigs();
+    updatePanelSummaries();
+
+    if (!state.students.length) {
+      dom.thead.innerHTML = "";
+      dom.tbody.innerHTML = `<tr><td colspan="12" class="empty-cell">لا توجد بيانات حضور حالياً. اضغط "تحديث من الصفحة 1" أو استورد ملف JSON.</td></tr>`;
+      return;
     }
-  };
 
-  // =========================================================================
-  // 8. EXPORT / IMPORT
-  // =========================================================================
-  const ExportLayer = {
-    download(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
-    },
+    const records = state.students.map(computeRecord);
+    const q = dom.search.value.trim().toLowerCase();
+    const flt = dom.statusFilter.value;
 
-    csvCell(v) {
-      return `"${String(v ?? "").replace(/"/g, '""')}"`;
-    },
+    const visible = records.filter((r) => {
+      if (flt === "safe" && r.status !== "safe") return false;
+      if (flt === "excluded" && r.status !== "excluded") return false;
+      if (flt === "passed" && (r.finalScore === null || r.finalScore < 10)) return false;
+      if (flt === "failed" && (r.finalScore === null || r.finalScore >= 10)) return false;
+      if (q && !`${r.matricule} ${r.fullName}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
 
-    baseName(prefix) {
-      return [prefix, sanitizeKey(state.metadata.group), sanitizeKey(state.metadata.module), todayISO()].join("_");
-    },
+    visible.sort((a, b) => {
+      if (state.sortBy === "name_asc") return a.fullName.localeCompare(b.fullName, ["ar", "fr", "en"]);
+      if (state.sortBy === "matricule_asc") return a.matricule.localeCompare(b.matricule);
+      if (state.sortBy === "final_desc") return (b.finalScore ?? -1) - (a.finalScore ?? -1);
+      if (state.sortBy === "abs_desc") return b.absent - a.absent;
+      return 0;
+    });
 
-    exportCSV(mode) {
-      if (!state.students.length) return showBanner("لا توجد بيانات لتصديرها.", "warn");
-      const { records } = EvalEngine.evaluateAll();
+    // KPIs
+    dom.kpiTotal.textContent = records.length;
+    dom.kpiPassed.textContent = records.filter((r) => r.finalScore !== null && r.finalScore >= 10).length;
+    dom.kpiExcluded.textContent = records.filter((r) => r.status === "excluded").length;
+    const avgDw = records.reduce((acc, r) => acc + r.dwScore, 0) / records.length;
+    dom.kpiAvgDw.textContent = avgDw.toFixed(2);
+    const withFinal = records.filter((r) => r.finalScore !== null);
+    dom.kpiAvgFinal.textContent = withFinal.length
+      ? (withFinal.reduce((acc, r) => acc + r.finalScore, 0) / withFinal.length).toFixed(2)
+      : "0.00";
 
-      // With this (full roster, ignoring search/status filters):
-const sorted = [...records].sort((a, b) => {
-  const s = state.sortBy;
-  if (s === "name_asc") return a.fullName.localeCompare(b.fullName, ["ar", "fr", "en"]);
-  if (s === "matricule_asc") return a.matricule.localeCompare(b.matricule);
-  if (s === "abs_desc") return b.totalAbsences - a.totalAbsences;
-  if (s === "dw_desc") return (b.dw20 ?? -1) - (a.dw20 ?? -1);
-  if (s === "pw_desc") return (b.pw20 ?? -1) - (a.pw20 ?? -1);
-  if (s === "final_desc") return (b.finalAvg ?? -1) - (a.finalAvg ?? -1);
-  return 0;
-});
+    // Dynamic Table Header
+    const dwExtraHeaders = Array.from({ length: state.dwConfig.extraCount }, (_, i) =>
+      `<th>${esc(state.dwConfig.extras[i]?.name || `تقييم ${i + 1}`)}</th>`
+    ).join("");
+    const pwHeaders = state.pwConfig.mode === "direct"
+      ? `<th>PW/TP</th>`
+      : Array.from({ length: state.pwConfig.subCount }, (_, i) =>
+          `<th>${esc(state.pwConfig.subs[i]?.name || `TP ${i + 1}`)}</th>`
+        ).join("") + `<th>معدل PW</th>`;
 
-      let header = [];
-      let lines = [];
+    dom.thead.innerHTML = `
+      <tr>
+        <th>#</th>
+        <th>Matricule</th>
+        <th>الاسم الكامل</th>
+        <th>حاضر</th>
+        <th>غائب</th>
+        <th>الحالة</th>
+        <th>ن. حضور</th>
+        ${dwExtraHeaders}
+        <th>معدل DW</th>
+        ${pwHeaders}
+        <th>Exam</th>
+        <th>المعدل النهائي</th>
+      </tr>`;
 
-      if (mode === "dw") {
-        header = ["Matricule", "Full Name", "Presence /20"];
-        for (let i = 0; i < state.dwConfig.extraCount; i++) {
-          header.push(`${state.dwConfig.extras[i].label} (/${state.dwConfig.extras[i].max})`);
-        }
-        header.push("DW (TD) /20");
-        lines = sorted.map((r) => {
-          const arr = state.dwScores[r.key] || [];
-          const row = [r.matricule, r.fullName, fmt(r.presenceScore20)];
-          for (let i = 0; i < state.dwConfig.extraCount; i++) row.push(arr[i] ?? "");
-          row.push(fmt(r.dw20));
-          return row.map(this.csvCell).join(",");
-        });
-      } else if (mode === "pw") {
-        header = ["Matricule", "Full Name"];
-        if (state.pwConfig.mode === "sub") {
-          for (let i = 0; i < state.pwConfig.subCount; i++) {
-            header.push(`${state.pwConfig.subs[i].label} (/${state.pwConfig.subs[i].max})`);
-          }
-        }
-        header.push("PW (TP) /20");
-        lines = sorted.map((r) => {
-          const obj = state.pwScores[r.key] || { direct: "", subs: [] };
-          const row = [r.matricule, r.fullName];
-          if (state.pwConfig.mode === "sub") {
-            for (let i = 0; i < state.pwConfig.subCount; i++) row.push((obj.subs || [])[i] ?? "");
-          }
-          row.push(fmt(r.pw20));
-          return row.map(this.csvCell).join(",");
-        });
-      } else {
-        header = ["Matricule", "Full Name", "Absences", "Absence Dates (YYYY-MM-DD)", "Status", "Override", "Note", "Presence /20", "DW /20", "PW /20", "Exam /20", "Final Avg /20", "Partial", "Rattrapage"];
-        lines = sorted.map((r) => [
-          r.matricule, r.fullName, r.totalAbsences, r.absenceDates.join(" | "),
-          r.status.toUpperCase(), r.overridden ? "YES" : "NO", r.note,
-          fmt(r.presenceScore20), fmt(r.dw20), fmt(r.pw20),
-          r.examScore !== null ? fmt(r.examScore) : "",
-          fmt(r.finalAvg), r.finalIsPartial ? "YES" : "NO", r.rattrapage ? "YES" : "NO"
-        ].map(this.csvCell).join(","));
-      }
+    dom.tbody.innerHTML = visible.map((r, idx) => {
+      const dwInputs = Array.from({ length: state.dwConfig.extraCount }, (_, i) => `
+        <td class="center">
+          <input type="number" step="0.25" min="0" max="20" class="grade-input js-dw-extra"
+            data-key="${esc(r.key)}" data-idx="${i}" value="${esc(r.g.dwExtra?.[i] ?? "")}" />
+        </td>`).join("");
 
-      const csv = "\uFEFF" + [header.map(this.csvCell).join(","), ...lines].join("\r\n");
-      this.download(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `${this.baseName(`Eval_${mode.toUpperCase()}`)}.csv`);
-      showBanner(`تم تصدير ملف CSV (${mode.toUpperCase()}) بنجاح.`, "success");
-    },
+      const pwCells = state.pwConfig.mode === "direct"
+        ? `<td class="center"><input type="number" step="0.25" min="0" max="20" class="grade-input js-pw-direct" data-key="${esc(r.key)}" value="${esc(r.g.pwDirect ?? "")}" /></td>`
+        : Array.from({ length: state.pwConfig.subCount }, (_, i) => `
+            <td class="center"><input type="number" step="0.25" min="0" max="20" class="grade-input js-pw-sub" data-key="${esc(r.key)}" data-idx="${i}" value="${esc(r.g.pwSub?.[i] ?? "")}" /></td>
+          `).join("") + `<td class="center"><strong>${r.pwScore !== null ? r.pwScore.toFixed(2) : "—"}</strong></td>`;
 
-    exportFullJSON() {
-      if (!state.students.length) return showBanner("لا توجد بيانات لتصديرها.", "warn");
-      const { stats, records } = EvalEngine.evaluateAll();
-      const payload = {
-        schemaVersion: "eval_v1",
-        exportedAt: new Date().toISOString(),
-        rules: state.rules,
-        metadata: state.metadata,
-        sessionDates: state.sessionDates,
-        sessionsSummary: stats,
-        dwConfig: state.dwConfig,
-        pwConfig: state.pwConfig,
-        examConfig: state.examConfig,
-        students: records.map((r) => ({
-          matricule: r.matricule,
-          fullName: r.fullName,
-          attendance: r.attendance,
-          totalAbsences: r.totalAbsences,
-          absenceDates: r.absenceDates,
-          status: r.status,
-          overridden: r.overridden,
-          note: r.note,
-          presenceScore20: r.presenceScore20,
-          dw20: r.dw20,
-          pw20: r.pw20,
-          examScore: r.examScore,
-          finalAvg: r.finalAvg,
-          finalIsPartial: r.finalIsPartial,
-          rattrapage: r.rattrapage
-        }))
-      };
-      this.download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }), `${this.baseName("Eval_Full")}.json`);
-      showBanner("تم تصدير التقرير الكامل بصيغة JSON بنجاح.", "success");
-    },
+      return `
+        <tr class="${r.status === "excluded" ? "row-excluded" : ""}">
+          <td class="center">${idx + 1}</td>
+          <td class="mono">${esc(r.matricule)}</td>
+          <td><strong>${esc(r.fullName)}</strong></td>
+          <td class="center">${r.present}</td>
+          <td class="center"><strong>${r.absent}</strong></td>
+          <td class="center"><span class="status-badge ${r.status}">${r.status === "excluded" ? "مقصى" : "آمن"}</span></td>
+          <td class="center">${r.presenceScore.toFixed(2)}</td>
+          ${dwInputs}
+          <td class="center"><strong>${r.dwScore.toFixed(2)}</strong></td>
+          ${pwCells}
+          <td class="center"><input type="number" step="0.25" min="0" max="20" class="grade-input js-exam" data-key="${esc(r.key)}" value="${esc(r.g.exam ?? "")}" /></td>
+          <td class="center"><strong>${r.finalScore !== null ? r.finalScore.toFixed(2) : "—"}</strong></td>
+        </tr>`;
+    }).join("");
 
-    importJSONFile(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          loadData(parsed, `JSON:${file.name}`);
-          showBanner(`تم استيراد "${file.name}" بنجاح (${state.students.length} طالب).`, "success");
-        } catch (err) {
-          showBanner(`فشل الاستيراد: ${err.message}`, "error");
-        }
-      };
-      reader.readAsText(file, "UTF-8");
+    renderPrintView(visible);
+  }
+
+  function downloadFile(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
+  }
+
+  function csvCell(v) {
+    return `"${String(v ?? "").replace(/"/g, '""')}"`;
+  }
+
+  function exportCSV(mode) {
+    if (!state.students.length) return showBanner("لا توجد بيانات لتصديرها.", "warn");
+    const records = state.students.map(computeRecord);
+    let header, lines, tag;
+
+    if (mode === "dw") {
+      tag = "DW_Grades";
+      header = ["Matricule", "Full Name", "Present", "Absent", "Presence Score", "DW Final"];
+      lines = records.map((r) => [r.matricule, r.fullName, r.present, r.absent, r.presenceScore.toFixed(2), r.dwScore.toFixed(2)].map(csvCell).join(","));
+    } else if (mode === "pw") {
+      tag = "PW_Grades";
+      header = ["Matricule", "Full Name", "PW/TP Final"];
+      lines = records.map((r) => [r.matricule, r.fullName, r.pwScore !== null ? r.pwScore.toFixed(2) : ""].map(csvCell).join(","));
+    } else {
+      tag = "Full_Evaluation";
+      header = ["Matricule", "Full Name", "Present", "Absent", "Status", "DW", "PW", "Exam", "Final"];
+      lines = records.map((r) => [
+        r.matricule, r.fullName, r.present, r.absent, r.status,
+        r.dwScore.toFixed(2), r.pwScore !== null ? r.pwScore.toFixed(2) : "",
+        r.examScore !== null ? r.examScore.toFixed(2) : "",
+        r.finalScore !== null ? r.finalScore.toFixed(2) : ""
+      ].map(csvCell).join(","));
     }
-  };
 
-  // =========================================================================
-  // 9. CONTROLLER & EVENTS
-  // =========================================================================
+    const csv = "\uFEFF" + [header.map(csvCell).join(","), ...lines].join("\r\n");
+    const fileName = `${tag}_${sanitizeKey(state.metadata.group)}_${sanitizeKey(state.metadata.module)}.csv`;
+    downloadFile(new Blob([csv], { type: "text/csv;charset=utf-8;" }), fileName);
+    showBanner(`تم تصدير ${fileName} بنجاح.`, "success");
+  }
+
+  function exportJSON() {
+    if (!state.students.length) return showBanner("لا توجد بيانات لتصديرها.", "warn");
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      metadata: state.metadata,
+      rules: state.rules,
+      examConfig: state.examConfig,
+      dwConfig: state.dwConfig,
+      pwConfig: state.pwConfig,
+      students: state.students.map(computeRecord)
+    };
+    const fileName = `Evaluation_${sanitizeKey(state.metadata.group)}_${sanitizeKey(state.metadata.module)}.json`;
+    downloadFile(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" }), fileName);
+    showBanner(`تم تصدير ${fileName} بنجاح.`, "success");
+  }
+
   function loadData(raw, sourceName) {
-    const norm = SchemaLayer.normalizePayload(raw, sourceName);
+    const norm = normalizePayload(raw, sourceName);
     state.sourceName = norm.sourceName;
     state.metadata = norm.metadata;
     state.sessionDates = norm.sessionDates;
     state.students = norm.students;
-
-    StorageLayer.initNamespaceKeys(state.metadata);
-    StorageLayer.loadNamespacedData();
-
+    initGradesKey(state.metadata);
     dom.badge.textContent = `✅ ${sourceName}`;
     dom.badge.className = "tree-status-badge ok";
-    RenderLayer.renderAll();
+    renderAll();
   }
 
-  function syncFromBrowser() {
-    hideBanner();
-    const found = StorageLayer.discoverFromLocalStorage();
+  function syncFromStorage() {
+    const found = discoverFromLocalStorage();
     if (!found) {
-      state.students = [];
       dom.badge.textContent = "⚠️ لا توجد بيانات في الذاكرة";
       dom.badge.className = "tree-status-badge err";
-      RenderLayer.renderAll();
+      state.students = [];
+      renderAll();
       return;
     }
     try {
       loadData(found.data, found.source);
-      showBanner(`تمت المزامنة مع ${found.source} (${state.students.length} طالب).`, "success");
+      showBanner(`تمت المزامنة من ${found.source} (${state.students.length} طالب).`, "success");
     } catch (err) {
       dom.badge.textContent = "❌ خطأ في البيانات";
       dom.badge.className = "tree-status-badge err";
@@ -1048,202 +652,140 @@ const sorted = [...records].sort((a, b) => {
     }
   }
 
-  function refreshRowComputedBadges(key) {
-    const student = state.students.find((s) => s.key === key);
-    if (!student) return;
-    const stats = EvalEngine.getSessionStats();
-    const r = EvalEngine.evaluateStudent(student, stats);
+  function initCollapsiblePanels() {
+    const panels = Array.from(document.querySelectorAll("details.collapsible-panel[data-panel]"));
+    const toggleAllBtn = document.getElementById("toggleAllPanelsBtn");
+    if (!panels.length) return;
 
-    const dwBadge = dom.tbody.querySelector(`.js-dw-badge[data-key="${CSS.escape(key)}"]`);
-    if (dwBadge) dwBadge.textContent = fmt(r.dw20);
+    let savedState = {};
+    try {
+      savedState = JSON.parse(localStorage.getItem(PANELS_STATE_KEY) || "{}") || {};
+    } catch (_) {}
 
-    const pwBadge = dom.tbody.querySelector(`.js-pw-badge[data-key="${CSS.escape(key)}"]`);
-    if (pwBadge) pwBadge.textContent = fmt(r.pw20);
+    const saveState = () => {
+      const next = {};
+      panels.forEach((p) => { next[p.dataset.panel] = p.open; });
+      try { localStorage.setItem(PANELS_STATE_KEY, JSON.stringify(next)); } catch (_) {}
+    };
 
-    const finalBadge = dom.tbody.querySelector(`.js-final-badge[data-key="${CSS.escape(key)}"]`);
-    if (finalBadge) {
-      finalBadge.textContent = r.finalAvg === null
-        ? "—"
-        : (r.finalIsPartial ? `${fmt(r.finalAvg)}*` : fmt(r.finalAvg));
-      finalBadge.className = `score-pill ${r.finalAvg === null || r.finalIsPartial ? "empty" : (r.finalAvg >= 10 ? "pass" : "fail")} js-final-badge`;
-      finalBadge.title = r.finalIsPartial
-        ? "معدل جزئي — لم يتم إدخال جميع التقييمات"
-        : "المعدل النهائي";
+    const syncToggleBtn = () => {
+      if (!toggleAllBtn) return;
+      const anyOpen = panels.some((p) => p.open);
+      const icon = toggleAllBtn.querySelector(".toggle-icon");
+      const text = toggleAllBtn.querySelector(".toggle-text");
+      if (icon) icon.textContent = anyOpen ? "▲" : "▼";
+      if (text) text.textContent = anyOpen ? "طي الكل" : "توسيع الكل";
+    };
+
+    panels.forEach((p) => {
+      if (typeof savedState[p.dataset.panel] === "boolean") {
+        p.open = savedState[p.dataset.panel];
+      }
+      p.addEventListener("toggle", () => {
+        saveState();
+        syncToggleBtn();
+      });
+    });
+
+    if (toggleAllBtn) {
+      toggleAllBtn.addEventListener("click", () => {
+        const shouldOpen = !panels.some((p) => p.open);
+        panels.forEach((p) => { p.open = shouldOpen; });
+        saveState();
+        syncToggleBtn();
+      });
     }
 
-    const rattSlot = dom.tbody.querySelector(`.js-ratt-slot[data-key="${CSS.escape(key)}"]`);
-    if (rattSlot) {
-      rattSlot.innerHTML = r.rattrapage
-        ? `<br><span class="ratt-flag">استدراك</span>`
-        : (r.finalIsPartial ? `<br><small style="color:#627d98;">جزئي</small>` : "");
-    }
-
-    const all = EvalEngine.evaluateAll();
-    RenderLayer.renderKPIs(all.records, all.stats);
+    syncToggleBtn();
   }
 
-function bindEvents() {
-  dom.syncStorageBtn.addEventListener("click", syncFromBrowser);
-  dom.importJsonBtn.addEventListener("click", () => dom.jsonFileInput.click());
-  dom.jsonFileInput.addEventListener("change", (e) => {
-    if (e.target.files[0]) ExportLayer.importJSONFile(e.target.files[0]);
-    e.target.value = "";
-  });
+  function ensureStudentGradeObj(key) {
+    if (!state.grades[key]) state.grades[key] = { dwExtra: [], pwDirect: "", pwSub: [], exam: "" };
+    return state.grades[key];
+  }
 
-  dom.exportFullCsvBtn.addEventListener("click", () => ExportLayer.exportCSV("full"));
-  dom.exportDwCsvBtn.addEventListener("click", () => ExportLayer.exportCSV("dw"));
-  dom.exportPwCsvBtn.addEventListener("click", () => ExportLayer.exportCSV("pw"));
-  dom.exportFullJsonBtn.addEventListener("click", () => ExportLayer.exportFullJSON());
-
-  const refreshPrintView = () => {
-    if (!state.students.length) return;
-    const { stats, records } = EvalEngine.evaluateAll();
-    RenderLayer.renderPrintView(EvalEngine.filterAndSort(records), stats);
-  };
-
-  dom.printBtn.addEventListener("click", () => {
-    refreshPrintView();
-    window.print();
-  });
-
-  window.addEventListener("beforeprint", refreshPrintView);
-
-  [dom.university, dom.academicYear, dom.threshold, dom.ruleMode, dom.presenceDenom, dom.warningOffset].forEach((el) => {
-    el.addEventListener("change", () => {
-      StorageLayer.saveRules();
-      RenderLayer.renderTableOnly();
+  function bindEvents() {
+    dom.syncBtn.addEventListener("click", syncFromStorage);
+    dom.importJsonBtn.addEventListener("click", () => dom.jsonFileInput.click());
+    dom.jsonFileInput.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          loadData(JSON.parse(ev.target.result), `JSON:${f.name}`);
+          showBanner(`تم استيراد "${f.name}" بنجاح.`, "success");
+        } catch (err) {
+          showBanner(`فشل الاستيراد: ${err.message}`, "error");
+        }
+      };
+      reader.readAsText(f, "UTF-8");
+      e.target.value = "";
     });
-  });
 
-  // Regime & Weights
-  dom.regime.addEventListener("change", () => {
-    const val = dom.regime.value;
-    state.examConfig.regime = val;
-    if (REGIME_PRESETS[val]) {
-      state.examConfig.wExam = REGIME_PRESETS[val].exam;
-      state.examConfig.wDw = REGIME_PRESETS[val].dw;
-      state.examConfig.wPw = REGIME_PRESETS[val].pw;
-    }
-    StorageLayer.saveExam();
-    RenderLayer.renderAll();
-  });
+    dom.exportFullCsvBtn.addEventListener("click", () => exportCSV("full"));
+    dom.exportDwCsvBtn.addEventListener("click", () => exportCSV("dw"));
+    dom.exportPwCsvBtn.addEventListener("click", () => exportCSV("pw"));
+    dom.exportFullJsonBtn.addEventListener("click", exportJSON);
+    dom.printBtn.addEventListener("click", () => { renderAll(); window.print(); });
 
-  [dom.wExam, dom.wDw, dom.wPw].forEach((el) => {
-    el.addEventListener("change", () => {
-      state.examConfig.regime = "custom";
-      state.examConfig.wExam = Math.max(0, parseInt(dom.wExam.value, 10) || 0);
-      state.examConfig.wDw = Math.max(0, parseInt(dom.wDw.value, 10) || 0);
-      state.examConfig.wPw = Math.max(0, parseInt(dom.wPw.value, 10) || 0);
-      StorageLayer.saveExam();
-      RenderLayer.renderAll();
+    [dom.threshold, dom.ruleMode, dom.maxPresence, dom.university,
+     dom.wExam, dom.wDw, dom.wPw, dom.dwPresenceWeight, dom.dwExtraCount,
+     dom.pwMode, dom.pwSubCount].forEach((el) => {
+      el.addEventListener("change", () => { saveConfig(); renderAll(); });
     });
-  });
 
-  // DW Builder Config
-  dom.dwPresenceWeight.addEventListener("change", () => {
-    state.dwConfig.presenceWeight = Math.max(0, parseInt(dom.dwPresenceWeight.value, 10) || 0);
-    StorageLayer.saveDW();
-    RenderLayer.renderTableOnly();
-  });
-
-  dom.dwExtraCount.addEventListener("change", () => {
-    state.dwConfig.extraCount = parseInt(dom.dwExtraCount.value, 10) || 2;
-    StorageLayer.saveDW();
-    RenderLayer.renderAll();
-  });
-
-  dom.dwExtraConfigRow.addEventListener("change", (e) => {
-    const idx = parseInt(e.target.dataset.idx, 10);
-    if (Number.isNaN(idx)) return;
-    if (e.target.classList.contains("js-dw-cfg-label")) state.dwConfig.extras[idx].label = e.target.value;
-    if (e.target.classList.contains("js-dw-cfg-max")) state.dwConfig.extras[idx].max = Math.max(1, parseFloat(e.target.value) || 20);
-    if (e.target.classList.contains("js-dw-cfg-weight")) state.dwConfig.extras[idx].weight = Math.max(0, parseFloat(e.target.value) || 0);
-    StorageLayer.saveDW();
-    RenderLayer.renderAll();
-  });
-
-  // PW Builder Config
-  dom.pwMode.addEventListener("change", () => {
-    state.pwConfig.mode = dom.pwMode.value === "sub" ? "sub" : "direct";
-    StorageLayer.savePW();
-    RenderLayer.renderAll();
-  });
-
-  dom.pwSubCount.addEventListener("change", () => {
-    state.pwConfig.subCount = parseInt(dom.pwSubCount.value, 10) || 3;
-    StorageLayer.savePW();
-    RenderLayer.renderAll();
-  });
-
-  dom.pwSubConfigRow.addEventListener("change", (e) => {
-    const idx = parseInt(e.target.dataset.idx, 10);
-    if (Number.isNaN(idx)) return;
-    if (e.target.classList.contains("js-pw-cfg-label")) state.pwConfig.subs[idx].label = e.target.value;
-    if (e.target.classList.contains("js-pw-cfg-max")) state.pwConfig.subs[idx].max = Math.max(1, parseFloat(e.target.value) || 20);
-    if (e.target.classList.contains("js-pw-cfg-weight")) state.pwConfig.subs[idx].weight = Math.max(0, parseFloat(e.target.value) || 1);
-    StorageLayer.savePW();
-    RenderLayer.renderAll();
-  });
-
-  // Search / Filter / Sort
-  dom.search.addEventListener("input", () => RenderLayer.renderTableOnly());
-  dom.statusFilter.addEventListener("change", () => RenderLayer.renderTableOnly());
-  dom.sortSelect.addEventListener("change", () => {
-    state.sortBy = dom.sortSelect.value;
-    RenderLayer.renderTableOnly();
-  });
-
-  // Table Input Delegation (live persistence without losing focus)
-  dom.tbody.addEventListener("input", (e) => {
-    const key = e.target.dataset.key;
-    if (!key) return;
-
-    if (e.target.classList.contains("js-dw-score")) {
+    dom.dwExtraConfigRow.addEventListener("change", (e) => {
       const idx = parseInt(e.target.dataset.idx, 10);
-      if (!state.dwScores[key]) state.dwScores[key] = [];
-      state.dwScores[key][idx] = e.target.value;
-      StorageLayer.saveDW();
-      refreshRowComputedBadges(key);
-    } else if (e.target.classList.contains("js-pw-direct")) {
-      if (!state.pwScores[key]) state.pwScores[key] = { direct: "", subs: [] };
-      state.pwScores[key].direct = e.target.value;
-      StorageLayer.savePW();
-      refreshRowComputedBadges(key);
-    } else if (e.target.classList.contains("js-pw-sub")) {
+      if (Number.isNaN(idx)) return;
+      if (!state.dwConfig.extras[idx]) state.dwConfig.extras[idx] = { name: "", weight: 0 };
+      if (e.target.classList.contains("js-dw-cfg-name")) state.dwConfig.extras[idx].name = e.target.value;
+      if (e.target.classList.contains("js-dw-cfg-weight")) state.dwConfig.extras[idx].weight = parseFloat(e.target.value) || 0;
+      saveConfig();
+      renderAll();
+    });
+
+    dom.pwSubConfigRow.addEventListener("change", (e) => {
       const idx = parseInt(e.target.dataset.idx, 10);
-      if (!state.pwScores[key]) state.pwScores[key] = { direct: "", subs: [] };
-      if (!Array.isArray(state.pwScores[key].subs)) state.pwScores[key].subs = [];
-      state.pwScores[key].subs[idx] = e.target.value;
-      StorageLayer.savePW();
-      refreshRowComputedBadges(key);
-    } else if (e.target.classList.contains("js-exam-score")) {
-      state.examScores[key] = e.target.value;
-      StorageLayer.saveExam();
-      refreshRowComputedBadges(key);
-    } else if (e.target.classList.contains("js-note-input")) {
-      if (!state.overrides[key]) state.overrides[key] = { overridden: false, note: "" };
-      state.overrides[key].note = e.target.value;
-      StorageLayer.saveOverrides();
-    }
-  });
+      if (Number.isNaN(idx)) return;
+      if (!state.pwConfig.subs[idx]) state.pwConfig.subs[idx] = { name: "", weight: 0 };
+      if (e.target.classList.contains("js-pw-cfg-name")) state.pwConfig.subs[idx].name = e.target.value;
+      if (e.target.classList.contains("js-pw-cfg-weight")) state.pwConfig.subs[idx].weight = parseFloat(e.target.value) || 0;
+      saveConfig();
+      renderAll();
+    });
 
-  dom.tbody.addEventListener("change", (e) => {
-    const cb = e.target.closest(".js-override-cb");
-    if (!cb) return;
-    const key = cb.dataset.key;
-    if (!state.overrides[key]) state.overrides[key] = { overridden: false, note: "" };
-    state.overrides[key].overridden = cb.checked;
-    StorageLayer.saveOverrides();
-    RenderLayer.renderTableOnly();
-  });
-}
+    dom.search.addEventListener("input", renderAll);
+    dom.statusFilter.addEventListener("change", renderAll);
+    dom.sortSelect.addEventListener("change", () => {
+      state.sortBy = dom.sortSelect.value;
+      renderAll();
+    });
 
-  // =========================================================================
-  // 10. INIT
-  // =========================================================================
+    dom.tbody.addEventListener("input", (e) => {
+      const key = e.target.dataset.key;
+      if (!key) return;
+      const g = ensureStudentGradeObj(key);
+      if (e.target.classList.contains("js-dw-extra")) {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        g.dwExtra[idx] = e.target.value;
+      } else if (e.target.classList.contains("js-pw-direct")) {
+        g.pwDirect = e.target.value;
+      } else if (e.target.classList.contains("js-pw-sub")) {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        g.pwSub[idx] = e.target.value;
+      } else if (e.target.classList.contains("js-exam")) {
+        g.exam = e.target.value;
+      }
+      saveGrades();
+      renderAll();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
-    StorageLayer.loadRules();
+    loadConfig();
+    initCollapsiblePanels();
     bindEvents();
-    syncFromBrowser();
+    syncFromStorage();
   });
 })();

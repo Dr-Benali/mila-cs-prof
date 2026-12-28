@@ -3,264 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>التقييم البيداغوجي والإقصاء - PROGRES</title>
+  <title>PROGRES — كشف التقييم والنقاط (الصفحة 2)</title>
   <link rel="stylesheet" href="evaluation.css" />
 </head>
 <body>
 
+  <!-- Top Page Switcher -->
+  <nav class="page-switcher" aria-label="التنقل بين الصفحات">
+    <a href="attendance_progres_v2_5_2.html" class="page-tab link-back">📋 الصفحة 1: سجل الحضور</a>
+    <span class="page-tab active">📊 الصفحة 2: التقييم والنقاط (DW / PW / Exam)</span>
+    <a href="range_exclusion.html" class="page-tab link">📅 الصفحة 3: الإقصاء حسب الفترة</a>
+  </nav>
 
-
-  <nav class="page-switcher no-print" aria-label="التنقل بين الصفحات">
-  <a href="attendance_progres_v2_5_2.html" class="page-tab link-back">1. الحضور والغياب</a>
-  <span class="page-tab active">2. التقييم البيداغوجي والإقصاء (الحالية)</span>
-  <a href="range_exclusion.html" class="page-tab link-alt">3. الإقصاء حسب الفترة الزمنية</a>
-</nav>
-  <!-- ========================== INTERACTIVE APP ========================== -->
-  <div class="app-shell no-print">
-
-    <!-- Topbar / Header -->
-    <header class="page-header">
-      
-      <div class="header-top">
-        
-        <div class="title-wrap">
-          <h1>🎓 التقييم البيداغوجي والإقصاء (Pedagogical Evaluation &amp; Exclusion)</h1>
-          <span class="faculty-subtitle" id="facultySubtitle">PROGRES Attendance &amp; Grading System — Page 2</span>
+  <!-- Main Header & Collapsible Controls -->
+  <header class="page-header">
+    <div class="topbar">
+      <div class="topbar-title">
+        <div>
+          <h1>📊 لوحة التقييم والنقاط — PROGRES</h1>
+          <p class="subtitle">تقييم متكامل للطلبة: الحضور، الإقصاء، الأعمال الموجهة (DW/TD)، الأعمال التطبيقية (PW/TP)، والامتحان النهائي</p>
         </div>
-        
         <div class="topbar-actions">
           <span class="tree-status-badge" id="dataSourceBadge">⏳ جاري البحث عن البيانات...</span>
-          <a href="attendance_progres_v2_5_2.html" class="nav-btn">↩ العودة إلى الصفحة 1 (الحضور)</a>
-        </div>
-        
-      </div>
-
-      <!-- Context / Meta Bar -->
-      <div class="meta-bar" id="metaBar">
-        <div class="meta-item">
-          <span class="meta-label">الجامعة / الكلية (University)</span>
-          <input type="text" id="universityInput" class="meta-input" value="الجامعة الجزائرية" aria-label="University" />
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">المقياس (Module)</span>
-          <strong class="meta-value" id="metaModuleVal">—</strong>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">التخصص (Spécialité)</span>
-          <strong class="meta-value" id="metaSpecVal">—</strong>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">الفوج (Group)</span>
-          <strong class="meta-value" id="metaGroupVal">—</strong>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">السداسي (Semester)</span>
-          <strong class="meta-value" id="metaSemesterVal">—</strong>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">السنة الجامعية (Academic Year)</span>
-          <input type="text" id="academicYearInput" class="meta-input compact-input" value="2026/2027" aria-label="Academic Year" />
+          <button type="button" id="toggleAllPanelsBtn" class="btn-console-outline" title="طي أو توسيع جميع لوحات الإعدادات">
+            <span class="toggle-icon">▲</span>
+            <span class="toggle-text">طي الكل</span>
+          </button>
+          <a href="attendance_progres_v2_5_2.html" class="nav-btn">↩ العودة إلى الصفحة 1</a>
         </div>
       </div>
 
-      <!-- Notification Banner -->
+      <!-- Status Banner -->
       <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
 
-      <!-- Collapsible Configuration Panels -->
+      <!-- 0. Collapsible Meta Bar -->
+      <details class="collapsible-panel" data-panel="meta" open>
+        <summary class="panel-summary">
+          <span class="panel-title">0. معلومات الفوج والمقياس (Context &amp; Metadata)</span>
+          <span class="panel-meta-preview" id="metaSummaryPreview"></span>
+          <span class="panel-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="panel-body">
+          <div class="meta-bar" id="metaBar">
+            <div class="meta-item"><span class="meta-label">المقياس (Course)</span><strong class="meta-value" id="metaModule">—</strong></div>
+            <div class="meta-item"><span class="meta-label">التخصص (Speciality)</span><strong class="meta-value" id="metaSpec">—</strong></div>
+            <div class="meta-item"><span class="meta-label">السداسي (Semester)</span><strong class="meta-value" id="metaSemester">—</strong></div>
+            <div class="meta-item"><span class="meta-label">الفوج (Group)</span><strong class="meta-value" id="metaGroup">—</strong></div>
+            <div class="meta-item"><span class="meta-label">الأستاذ(ة) (Professor)</span><strong class="meta-value" id="metaProf">—</strong></div>
+            <div class="meta-item"><span class="meta-label">الحصص المسجلة</span><strong class="meta-value" id="metaSessions">0</strong></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Config Grid: 1 & 2 -->
       <div class="config-grid">
         <!-- 1. Attendance & Exclusion Rules -->
-        <section class="config-card">
-          <h2 class="config-title">1. قواعد الحضور والإقصاء (Attendance &amp; Exclusion)</h2>
-          <div class="controls">
-            <div class="control-group">
-              <label for="thresholdInput">عتبة الإقصاء (Absences):</label>
-              <input type="number" id="thresholdInput" min="1" max="50" value="3" class="num-input" />
-            </div>
-            <div class="control-group">
-              <label for="ruleModeSelect">قاعدة الإقصاء:</label>
-              <select id="ruleModeSelect">
-                <option value="gte">≥ العتبة</option>
-                <option value="gt">&gt; العتبة</option>
-              </select>
-            </div>
-            <div class="control-group">
-              <label for="presenceDenomSelect">مقام نقطة الحضور (/20):</label>
-              <select id="presenceDenomSelect">
-                <option value="recorded">الحصص المسجلة (Recorded)</option>
-                <option value="planned">كل الحصص المبرمجة (Total Planned)</option>
-              </select>
-            </div>
-            <div class="control-group">
-              <label for="warningOffsetInput">إنذار قبل العتبة بـ:</label>
-              <input type="number" id="warningOffsetInput" min="1" max="5" value="1" class="num-input" />
+        <details class="collapsible-panel config-card" data-panel="rules" open>
+          <summary class="panel-summary">
+            <span class="panel-title">1. قواعد الحضور والإقصاء (Attendance &amp; Exclusion)</span>
+            <span class="panel-meta-preview" id="rulesSummaryPreview"></span>
+            <span class="panel-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="panel-body">
+            <div class="controls">
+              <div class="field">
+                <label for="thresholdInput">عتبة الغياب للإقصاء</label>
+                <input type="number" id="thresholdInput" min="1" max="30" value="3" />
+              </div>
+              <div class="field">
+                <label for="ruleModeSelect">شرط الإقصاء</label>
+                <select id="ruleModeSelect">
+                  <option value="gte">أكبر أو يساوي (≥)</option>
+                  <option value="gt">أكبر تماماً (&gt;)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="maxPresenceScoreInput">نقطة الحضور الكاملة</label>
+                <input type="number" id="maxPresenceScoreInput" min="1" max="20" step="0.5" value="20" />
+              </div>
+              <div class="field">
+                <label for="universityInput">اسم المؤسسة (للطباعة)</label>
+                <input type="text" id="universityInput" value="جامعة ميلة — كلية الرياضيات والإعلام الآلي" />
+              </div>
             </div>
           </div>
-        </section>
+        </details>
 
         <!-- 2. PROGRES Final Grade Regime -->
-        <section class="config-card">
-          <h2 class="config-title">2. نظام المعدل النهائي (PROGRES Regime)</h2>
-          <div class="controls">
-            <div class="control-group">
-              <label for="regimeSelect">النمط (Mode):</label>
-              <select id="regimeSelect">
-                <option value="exam_td_tp">Exam + TD + TP (60/20/20)</option>
-                <option value="exam_tp">Exam + TP (60/40)</option>
-                <option value="exam_td">Exam + TD (60/40)</option>
-                <option value="custom">أوزان مخصصة (Custom Weights)</option>
-              </select>
+        <details class="collapsible-panel config-card" data-panel="regime" open>
+          <summary class="panel-summary">
+            <span class="panel-title">2. نظام المعدل النهائي (PROGRES Regime)</span>
+            <span class="panel-meta-preview" id="regimeSummaryPreview"></span>
+            <span class="panel-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="panel-body">
+            <div class="controls">
+              <div class="field">
+                <label for="wExamInput">وزن الامتحان (%)</label>
+                <input type="number" id="wExamInput" min="0" max="100" value="60" />
+              </div>
+              <div class="field">
+                <label for="wDwInput">وزن DW/TD (%)</label>
+                <input type="number" id="wDwInput" min="0" max="100" value="20" />
+              </div>
+              <div class="field">
+                <label for="wPwInput">وزن PW/TP (%)</label>
+                <input type="number" id="wPwInput" min="0" max="100" value="20" />
+              </div>
+              <div class="field">
+                <label>مجموع الأوزان</label>
+                <strong id="regimeSumLabel" class="sum-badge ok">100%</strong>
+              </div>
             </div>
-            <div class="control-group small-num">
-              <label for="wExamInput">Exam %:</label>
-              <input type="number" id="wExamInput" min="0" max="100" value="60" class="num-input" />
-            </div>
-            <div class="control-group small-num">
-              <label for="wDwInput">DW (TD) %:</label>
-              <input type="number" id="wDwInput" min="0" max="100" value="20" class="num-input" />
-            </div>
-            <div class="control-group small-num">
-              <label for="wPwInput">PW (TP) %:</label>
-              <input type="number" id="wPwInput" min="0" max="100" value="20" class="num-input" />
-            </div>
-            <div class="weight-sum-badge" id="weightSumBadge">المجموع: 100%</div>
           </div>
-        </section>
+        </details>
       </div>
 
-      <!-- 3. DW (TD) Grade Builder Config -->
-      <section class="builder-card">
-        <div class="builder-head">
-          <h2 class="config-title">3. بناء نقطة الأعمال الموجهة (DW / TD Builder — محفوظة بشكل مستقل)</h2>
-          <div class="controls inline-controls">
-            <label for="dwPresenceWeightInput" class="inline-label">وزن الحضور (%):</label>
-            <input type="number" id="dwPresenceWeightInput" min="0" max="100" value="20" class="num-input tiny-input" />
-            <label for="dwExtraCountSelect" class="inline-label">عدد التقييمات الإضافية:</label>
-            <select id="dwExtraCountSelect">
-              <option value="1">1 تقييم</option>
-              <option value="2" selected>2 تقييمات</option>
-              <option value="3">3 تقييمات</option>
-            </select>
+      <!-- 3. DW (TD) Grade Builder -->
+      <details class="collapsible-panel builder-card" data-panel="dw" open>
+        <summary class="panel-summary">
+          <span class="panel-title">3. بناء نقطة الأعمال الموجهة (DW / TD Builder)</span>
+          <span class="panel-meta-preview" id="dwSummaryPreview"></span>
+          <span class="panel-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="panel-body">
+          <div class="builder-head">
+            <div class="controls inline-controls">
+              <div class="field">
+                <label for="dwPresenceWeightInput">وزن الحضور داخل DW (%)</label>
+                <input type="number" id="dwPresenceWeightInput" min="0" max="100" value="25" />
+              </div>
+              <div class="field">
+                <label for="dwExtraCountSelect">عدد التقييمات الإضافية (استجواب / مشاركة)</label>
+                <select id="dwExtraCountSelect">
+                  <option value="0">0 (حضور فقط)</option>
+                  <option value="1">1 تقييم</option>
+                  <option value="2" selected>2 تقييمات</option>
+                  <option value="3">3 تقييمات</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="dwExtraConfigRow" class="extra-config-row"></div>
+        </div>
+      </details>
+
+      <!-- 4. PW / TP Grade Builder -->
+      <details class="collapsible-panel builder-card" data-panel="pw" open>
+        <summary class="panel-summary">
+          <span class="panel-title">4. بناء نقطة الأعمال التطبيقية (PW / TP Builder)</span>
+          <span class="panel-meta-preview" id="pwSummaryPreview"></span>
+          <span class="panel-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="panel-body">
+          <div class="builder-head">
+            <div class="controls inline-controls">
+              <div class="field">
+                <label for="pwModeSelect">طريقة حساب PW / TP</label>
+                <select id="pwModeSelect">
+                  <option value="direct" selected>إدخال مباشر (من 20)</option>
+                  <option value="multi">تقييمات TP متعددة (مع أوزان)</option>
+                </select>
+              </div>
+              <div class="field" id="pwSubCountWrap" hidden>
+                <label for="pwSubCountSelect">عدد تقييمات TP الفرعية</label>
+                <select id="pwSubCountSelect">
+                  <option value="2" selected>2 تقييمات</option>
+                  <option value="3">3 تقييمات</option>
+                  <option value="4">4 تقييمات</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div id="pwSubConfigRow" class="extra-config-row" hidden></div>
+        </div>
+      </details>
+
+      <!-- Grouped Console Action Bar -->
+      <div class="console-bar" role="toolbar" aria-label="أوامر المزامنة والتصدير والطباعة">
+        <div class="console-group">
+          <span class="console-group-label">المزامنة (Sync)</span>
+          <div class="console-group-btns">
+            <button type="button" id="syncStorageBtn" class="btn-console primary">🔄 تحديث من الصفحة 1</button>
+            <button type="button" id="importJsonBtn" class="btn-console outline">📂 استيراد JSON</button>
           </div>
         </div>
-        <div id="dwExtraConfigRow" class="extra-config-row"></div>
-      </section>
 
-      <!-- 4. PW / TP Grade Builder Config -->
-      <section class="builder-card">
-        <div class="builder-head">
-          <h2 class="config-title">4. بناء نقطة الأعمال التطبيقية (PW / TP Builder — محفوظة بشكل مستقل)</h2>
-          <div class="controls inline-controls">
-            <label for="pwModeSelect" class="inline-label">طريقة الحساب:</label>
-            <select id="pwModeSelect">
-              <option value="direct">إدخال مباشر (/20)</option>
-              <option value="sub">معدل فرعي (Lab Sub-grades)</option>
-            </select>
-            <label for="pwSubCountSelect" id="pwSubCountLabel" class="inline-label" hidden>عدد الأعمال التطبيقية:</label>
-            <select id="pwSubCountSelect" hidden>
-              <option value="2">2 TP</option>
-              <option value="3" selected>3 TP</option>
-              <option value="4">4 TP</option>
-            </select>
-          </div>
-        </div>
-        <div id="pwSubConfigRow" class="extra-config-row" hidden></div>
-      </section>
-
-      <!-- Search, Filter, Sort & Export Toolbar -->
-      <div class="toolbar-sections">
-        <div class="controls">
-          <div class="control-group search-group">
-            <label for="searchInput">بحث سريع (الاسم / Matricule):</label>
-            <input type="text" id="searchInput" placeholder="ابحث بالاسم أو رقم التسجيل..." />
-          </div>
-          <div class="control-group">
-            <label for="statusFilter">تصفية الحالة:</label>
-            <select id="statusFilter">
-              <option value="all">الكل (All)</option>
-              <option value="safe">آمن (Safe)</option>
-              <option value="warning">إنذار (Warning)</option>
-              <option value="excluded">مقصى (Excluded)</option>
-              <option value="overridden">استثناء يدوي (Overridden)</option>
-              <option value="rattrapage">معني بالاستدراك (&lt;10)</option>
-            </select>
-          </div>
-          <div class="control-group">
-            <label for="sortSelect">ترتيب حسب:</label>
-            <select id="sortSelect">
-              <option value="name_asc">الاسم (أبجدي A–Z)</option>
-              <option value="matricule_asc">Matricule</option>
-              <option value="abs_desc">الأكثر غياباً ↓</option>
-              <option value="dw_desc">الأعلى DW ↓</option>
-              <option value="pw_desc">الأعلى PW ↓</option>
-              <option value="final_desc">الأعلى معدلاً ↓</option>
-            </select>
+        <div class="console-group">
+          <span class="console-group-label">التصدير (Export)</span>
+          <div class="console-group-btns">
+            <button type="button" id="exportFullCsvBtn" class="btn-console success">📊 CSV شامل</button>
+            <button type="button" id="exportFullJsonBtn" class="btn-console secondary">💾 JSON شامل</button>
+            <button type="button" id="exportDwCsvBtn" class="btn-console subtle">📝 DW فقط</button>
+            <button type="button" id="exportPwCsvBtn" class="btn-console subtle">🧪 PW/TP فقط</button>
           </div>
         </div>
 
-        <div class="btn-row">
-          <span class="row-tag">المزامنة:</span>
-          <button type="button" id="syncStorageBtn" class="accent">🔄 تحديث من الصفحة 1</button>
-          <button type="button" id="importJsonBtn" class="purple">📂 استيراد JSON</button>
-
-          <span class="row-tag">التصدير:</span>
-          <button type="button" id="exportFullCsvBtn" class="success">📊 CSV شامل</button>
-          <button type="button" id="exportFullJsonBtn" class="primary">💾 JSON شامل</button>
-          <button type="button" id="exportDwCsvBtn" class="accent">📝 تصدير DW فقط</button>
-          <button type="button" id="exportPwCsvBtn" class="purple">🧪 تصدير PW/TP فقط</button>
-          <button type="button" id="printBtn" class="secondary">🖨️ طباعة A4 / PDF</button>
-          <input type="file" id="jsonFileInput" accept=".json" hidden />
+        <div class="console-group console-group-end">
+          <span class="console-group-label">الطباعة (Print)</span>
+          <div class="console-group-btns">
+            <button type="button" id="printBtn" class="btn-console dark">🖨️ طباعة A4 / PDF</button>
+          </div>
         </div>
+
+        <input type="file" id="jsonFileInput" accept=".json" hidden />
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- KPI Summary Cards -->
-    <section class="kpi-grid" aria-label="Evaluation Summary KPIs">
-      <article class="kpi-card">
+  <!-- Main Content: KPIs + Student Table -->
+  <main class="container">
+    <section class="kpi-grid" aria-label="إحصائيات سريعة">
+      <div class="kpi-card">
         <span class="kpi-label">إجمالي الطلبة</span>
-        <strong class="kpi-value" id="kpiTotal">0</strong>
-        <span class="kpi-sub">Total Students</span>
-      </article>
-      <article class="kpi-card accent">
-        <span class="kpi-label">الحصص المسجلة</span>
-        <strong class="kpi-value" id="kpiSessions">0</strong>
-        <span class="kpi-sub" id="kpiSessionsSub">من أصل 0 مبرمجة</span>
-      </article>
-      <article class="kpi-card warning">
-        <span class="kpi-label">إنذار / خطر الإقصاء</span>
-        <strong class="kpi-value" id="kpiWarning">0</strong>
-        <span class="kpi-sub">Warning</span>
-      </article>
-      <article class="kpi-card danger">
-        <span class="kpi-label">مقصيون (بلغوا العتبة)</span>
-        <strong class="kpi-value" id="kpiExcluded">0</strong>
-        <span class="kpi-sub">Excluded</span>
-      </article>
-      <article class="kpi-card purple">
-        <span class="kpi-label">استثناءات يدوية</span>
-        <strong class="kpi-value" id="kpiOverridden">0</strong>
-        <span class="kpi-sub">Overridden</span>
-      </article>
-      <article class="kpi-card success">
+        <strong id="kpiTotal">0</strong>
+      </div>
+      <div class="kpi-card success">
+        <span class="kpi-label">الناجحون (≥ 10)</span>
+        <strong id="kpiPassed">0</strong>
+      </div>
+      <div class="kpi-card danger">
+        <span class="kpi-label">المقصيون بالغياب</span>
+        <strong id="kpiExcluded">0</strong>
+      </div>
+      <div class="kpi-card accent">
+        <span class="kpi-label">متوسط DW</span>
+        <strong id="kpiAvgDw">0.00</strong>
+      </div>
+      <div class="kpi-card purple">
         <span class="kpi-label">متوسط المعدل النهائي</span>
-        <strong class="kpi-value" id="kpiAvgFinal">—</strong>
-        <span class="kpi-sub">Average Final (/20)</span>
-      </article>
+        <strong id="kpiAvgFinal">0.00</strong>
+      </div>
     </section>
 
-    <!-- Main Unified Evaluation Table -->
-    <main>
-      <div class="table-container" id="tableContainer">
+    <section class="card table-card">
+      <div class="table-toolbar">
+        <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم أو رقم التسجيل (Matricule)..." />
+        <select id="statusFilter">
+          <option value="all">الكل</option>
+          <option value="safe">آمن</option>
+          <option value="excluded">مقصى</option>
+          <option value="passed">ناجح (≥ 10)</option>
+          <option value="failed">راسب (&lt; 10)</option>
+        </select>
+        <select id="sortSelect">
+          <option value="name_asc">الاسم (أ-ي)</option>
+          <option value="matricule_asc">Matricule</option>
+          <option value="final_desc">المعدل النهائي (الأعلى)</option>
+          <option value="abs_desc">الأكثر غياباً</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
         <table id="evalTable">
           <thead id="evalTableHead"></thead>
-          <tbody id="evalTableBody"></tbody>
+          <tbody id="evalTableBody">
+            <tr><td colspan="12" class="empty-cell">لا توجد بيانات حالياً. اضغط "تحديث من الصفحة 1" أو استورد ملف JSON.</td></tr>
+          </tbody>
         </table>
       </div>
-    </main>
-  </div>
+    </section>
+  </main>
 
-  <!-- ========================== PRINT-ONLY A4 VIEW ========================== -->
-  <section id="printReport" class="print-only" aria-hidden="true"></section>
+  <!-- Official Print View (Hidden on screen) -->
+  <section id="printReport" class="print-only"></section>
 
-  <script src="evaluation.js" defer></script>
+  <script src="evaluation.js"></script>
 </body>
 </html>

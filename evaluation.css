@@ -618,9 +618,10 @@ tbody tr.row-excluded { background: #fff5f5; }
 
 
 /* Active row focus & out-of-range grade warning */
-tbody tr.row-focused {
-  background: #eff6ff !important;
-  box-shadow: inset 3px 0 0 var(--accent);
+/* Active row yellow highlight (controlled by checkbox) & out-of-range warning */
+body.highlight-active-on tbody tr.row-focused {
+  background: #fef08a !important;
+  box-shadow: inset 4px 0 0 #ca8a04;
 }
 .grade-input:focus {
   outline: 2px solid var(--accent);

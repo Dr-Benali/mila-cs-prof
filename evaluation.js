@@ -266,7 +266,7 @@
     return { sourceName, metadata, sessionDates, students };
   }
 
-  function computeRecord(s) {
+function computeRecord(s) {
     const g = state.grades[s.key] || { dwExtra: [], pwDirect: "", pwSub: [], exam: "" };
     const recorded = s.present + s.absent;
     const presenceScore = recorded > 0 ? (s.present / recorded) * state.rules.maxPresenceScore : state.rules.maxPresenceScore;
@@ -276,50 +276,49 @@
       : s.absent > state.rules.threshold;
     const status = hitsExclusion ? "excluded" : "safe";
 
+    // DW calculation: missing grades count as 0, full configured weight is always used
     let dwSumW = state.dwConfig.presenceWeight;
     let dwWeighted = presenceScore * state.dwConfig.presenceWeight;
     for (let i = 0; i < state.dwConfig.extraCount; i++) {
       const w = parseFloat(state.dwConfig.extras[i]?.weight) || 0;
-      const val = num(g.dwExtra?.[i]);
-      if (w > 0 && val !== null) {
-        dwWeighted += val * w;
+      if (w > 0) {
+        const val = num(g.dwExtra?.[i]);
+        dwWeighted += (val !== null ? val : 0) * w;
         dwSumW += w;
       }
     }
     const dwScore = dwSumW > 0 ? Math.min(20, dwWeighted / dwSumW) : 0;
 
-    let pwScore = null;
+    // PW calculation: missing sub-grades count as 0 in multi mode
+    let pwScore = 0;
     if (state.pwConfig.mode === "direct") {
-      pwScore = num(g.pwDirect);
+      const val = num(g.pwDirect);
+      pwScore = val !== null ? Math.min(20, Math.max(0, val)) : 0;
     } else {
       let pwSumW = 0;
       let pwWeighted = 0;
       for (let i = 0; i < state.pwConfig.subCount; i++) {
         const w = parseFloat(state.pwConfig.subs[i]?.weight) || 0;
-        const val = num(g.pwSub?.[i]);
-        if (w > 0 && val !== null) {
-          pwWeighted += val * w;
+        if (w > 0) {
+          const val = num(g.pwSub?.[i]);
+          pwWeighted += (val !== null ? val : 0) * w;
           pwSumW += w;
         }
       }
-      if (pwSumW > 0) pwScore = Math.min(20, pwWeighted / pwSumW);
+      pwScore = pwSumW > 0 ? Math.min(20, pwWeighted / pwSumW) : 0;
     }
 
-    const examScore = num(g.exam);
+    // Final calculation: always respect the full regime formula (missing = 0)
+    const examVal = num(g.exam);
+    const examScore = examVal !== null ? Math.min(20, Math.max(0, examVal)) : 0;
     const totalW = state.examConfig.wExam + state.examConfig.wDw + state.examConfig.wPw;
-    let finalScore = null;
+    let finalScore = 0;
     if (totalW > 0) {
-      let acc = dwScore * state.examConfig.wDw;
-      let usedW = state.examConfig.wDw;
-      if (pwScore !== null && state.examConfig.wPw > 0) {
-        acc += pwScore * state.examConfig.wPw;
-        usedW += state.examConfig.wPw;
-      }
-      if (examScore !== null && state.examConfig.wExam > 0) {
-        acc += examScore * state.examConfig.wExam;
-        usedW += state.examConfig.wExam;
-      }
-      if (usedW > 0) finalScore = Math.min(20, acc / usedW);
+      const acc =
+        (dwScore * state.examConfig.wDw) +
+        (pwScore * state.examConfig.wPw) +
+        (examScore * state.examConfig.wExam);
+      finalScore = Math.min(20, acc / totalW);
     }
 
     return { ...s, g, presenceScore, status, dwScore, pwScore, examScore, finalScore };

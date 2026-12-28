@@ -911,4 +911,3 @@
     syncFromStorage();
   });
 })();
-```[cite: 5]

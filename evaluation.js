@@ -704,7 +704,7 @@
     return state.grades[key];
   }
 
-  function bindEvents() {
+function bindEvents() {
     dom.syncBtn.addEventListener("click", syncFromStorage);
     dom.importJsonBtn.addEventListener("click", () => dom.jsonFileInput.click());
     dom.jsonFileInput.addEventListener("change", (e) => {
@@ -761,6 +761,160 @@
       state.sortBy = dom.sortSelect.value;
       renderAll();
     });
+
+    // Helper: update only the current row's computed cells + KPIs without losing focus
+    function updateRowAndKpis(tr, key) {
+      const s = state.students.find((st) => st.key === key);
+      if (!s) return;
+      const r = computeRecord(s);
+
+      // Update DW final cell
+      const dwInputs = tr.querySelectorAll(".js-dw-extra");
+      if (dwInputs.length) {
+        const dwCell = dwInputs[dwInputs.length - 1].closest("td").nextElementSibling;
+        if (dwCell) dwCell.innerHTML = `<strong>${r.dwScore.toFixed(2)}</strong>`;
+      } else {
+        const presCell = tr.children[6];
+        if (presCell && presCell.nextElementSibling) {
+          presCell.nextElementSibling.innerHTML = `<strong>${r.dwScore.toFixed(2)}</strong>`;
+        }
+      }
+
+      // Update PW final cell (if in multi mode)
+      if (state.pwConfig.mode === "multi") {
+        const pwInputs = tr.querySelectorAll(".js-pw-sub");
+        if (pwInputs.length) {
+          const pwCell = pwInputs[pwInputs.length - 1].closest("td").nextElementSibling;
+          if (pwCell) pwCell.innerHTML = `<strong>${r.pwScore !== null ? r.pwScore.toFixed(2) : "—"}</strong>`;
+        }
+      }
+
+      // Update Final Grade cell
+      const finalCell = tr.lastElementChild;
+      if (finalCell) {
+        finalCell.innerHTML = `<strong>${r.finalScore !== null ? r.finalScore.toFixed(2) : "—"}</strong>`;
+      }
+
+      // Update KPIs live
+      const allRecords = state.students.map(computeRecord);
+      dom.kpiPassed.textContent = allRecords.filter((rec) => rec.finalScore !== null && rec.finalScore >= 10).length;
+      const avgDw = allRecords.reduce((acc, rec) => acc + rec.dwScore, 0) / allRecords.length;
+      dom.kpiAvgDw.textContent = avgDw.toFixed(2);
+      const withFinal = allRecords.filter((rec) => rec.finalScore !== null);
+      dom.kpiAvgFinal.textContent = withFinal.length
+        ? (withFinal.reduce((acc, rec) => acc + rec.finalScore, 0) / withFinal.length).toFixed(2)
+        : "0.00";
+    }
+
+    function applyGradeValue(inputEl, rawVal) {
+      const key = inputEl.dataset.key;
+      if (!key) return;
+      const g = ensureStudentGradeObj(key);
+
+      // Visual validation for 0–20 range
+      const parsed = parseFloat(rawVal);
+      const isInvalid = rawVal !== "" && (Number.isNaN(parsed) || parsed < 0 || parsed > 20);
+      inputEl.classList.toggle("invalid-grade", isInvalid);
+
+      if (inputEl.classList.contains("js-dw-extra")) {
+        g.dwExtra[parseInt(inputEl.dataset.idx, 10)] = rawVal;
+      } else if (inputEl.classList.contains("js-pw-direct")) {
+        g.pwDirect = rawVal;
+      } else if (inputEl.classList.contains("js-pw-sub")) {
+        g.pwSub[parseInt(inputEl.dataset.idx, 10)] = rawVal;
+      } else if (inputEl.classList.contains("js-exam")) {
+        g.exam = rawVal;
+      }
+
+      saveGrades();
+      const tr = inputEl.closest("tr");
+      if (tr) updateRowAndKpis(tr, key);
+    }
+
+    // 1. Live grade entry without losing focus
+    dom.tbody.addEventListener("input", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
+      applyGradeValue(e.target, e.target.value);
+    });
+
+    // 2. Highlight active student row in yellow (toggleable via checkbox)
+    dom.tbody.addEventListener("focusin", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
+      dom.tbody.querySelectorAll("tr.row-focused").forEach((r) => r.classList.remove("row-focused"));
+      const tr = e.target.closest("tr");
+      if (tr) tr.classList.add("row-focused");
+    });
+
+    const highlightToggle = document.getElementById("highlightRowToggle");
+    if (highlightToggle) {
+      const saved = localStorage.getItem("progres_eval_highlight_row");
+      highlightToggle.checked = saved !== "0"; // ON by default
+      document.body.classList.toggle("highlight-active-on", highlightToggle.checked);
+
+      highlightToggle.addEventListener("change", () => {
+        document.body.classList.toggle("highlight-active-on", highlightToggle.checked);
+        localStorage.setItem("progres_eval_highlight_row", highlightToggle.checked ? "1" : "0");
+      });
+    }
+
+    // 3. Excel-style keyboard navigation (Arrows & Enter, RTL-aware)
+    dom.tbody.addEventListener("keydown", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
+      const key = e.key;
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(key)) return;
+
+      const currentInput = e.target;
+      const tr = currentInput.closest("tr");
+      const allRows = Array.from(dom.tbody.querySelectorAll("tr"));
+      const rowInputs = Array.from(tr.querySelectorAll(".grade-input"));
+      const rowIdx = allRows.indexOf(tr);
+      const colIdx = rowInputs.indexOf(currentInput);
+
+      let targetInput = null;
+      if (key === "ArrowDown" || key === "Enter") {
+        if (rowIdx + 1 < allRows.length) targetInput = allRows[rowIdx + 1].querySelectorAll(".grade-input")[colIdx] || null;
+      } else if (key === "ArrowUp") {
+        if (rowIdx - 1 >= 0) targetInput = allRows[rowIdx - 1].querySelectorAll(".grade-input")[colIdx] || null;
+      } else if (key === "ArrowLeft") {
+        targetInput = rowInputs[colIdx + 1] || null; // RTL forward
+      } else if (key === "ArrowRight") {
+        targetInput = rowInputs[colIdx - 1] || null; // RTL back
+      }
+
+      if (targetInput) {
+        e.preventDefault();
+        targetInput.focus();
+        targetInput.select();
+      }
+    });
+
+    // 4. Multi-row paste from Excel / Google Sheets (supports both "." and "," decimals)
+    dom.tbody.addEventListener("paste", (e) => {
+      if (!e.target.classList.contains("grade-input")) return;
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!text || (!text.includes("\n") && !text.includes("\t"))) return;
+
+      e.preventDefault();
+      const lines = text.replace(/\r/g, "").split("\n").filter((l) => l.length > 0);
+      const allRows = Array.from(dom.tbody.querySelectorAll("tr"));
+      const startTr = e.target.closest("tr");
+      const startRowIdx = allRows.indexOf(startTr);
+      const startColIdx = Array.from(startTr.querySelectorAll(".grade-input")).indexOf(e.target);
+
+      lines.forEach((line, rOff) => {
+        const targetRow = allRows[startRowIdx + rOff];
+        if (!targetRow) return;
+        const rowInputs = targetRow.querySelectorAll(".grade-input");
+        line.split("\t").forEach((cellVal, cOff) => {
+          const inp = rowInputs[startColIdx + cOff];
+          if (!inp) return;
+          const cleanVal = cellVal.trim().replace(",", ".");
+          inp.value = cleanVal;
+          applyGradeValue(inp, cleanVal);
+        });
+      });
+    });
+  }
 
 // Helper: update only the current row's computed cells + KPIs without losing focus
     function updateRowAndKpis(tr, key) {

@@ -613,7 +613,21 @@ function computeRecord(s) {
     showBanner(`تم تصدير ${fileName} بنجاح.`, "success");
   }
 
-function loadData(raw, sourceName, isImport = false) {
+function applyConfigToDOM() {
+    dom.threshold.value = state.rules.threshold;
+    dom.ruleMode.value = state.rules.mode;
+    dom.maxPresence.value = state.rules.maxPresenceScore;
+    dom.university.value = state.rules.university;
+    dom.wExam.value = state.examConfig.wExam;
+    dom.wDw.value = state.examConfig.wDw;
+    dom.wPw.value = state.examConfig.wPw;
+    dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
+    dom.dwExtraCount.value = state.dwConfig.extraCount;
+    dom.pwMode.value = state.pwConfig.mode;
+    dom.pwSubCount.value = state.pwConfig.subCount;
+  }
+
+  function loadData(raw, sourceName, isImport = false) {
     const norm = normalizePayload(raw, sourceName);
     state.sourceName = norm.sourceName;
     state.metadata = norm.metadata;
@@ -622,14 +636,15 @@ function loadData(raw, sourceName, isImport = false) {
     initGradesKey(state.metadata);
 
     if (isImport) {
-      // 1. Replace rules & configs if present in the JSON
+      // 1. Apply imported rules & configs to state AND DOM before saving!
       if (raw.rules) Object.assign(state.rules, raw.rules);
       if (raw.examConfig) Object.assign(state.examConfig, raw.examConfig);
       if (raw.dwConfig) Object.assign(state.dwConfig, raw.dwConfig);
       if (raw.pwConfig) Object.assign(state.pwConfig, raw.pwConfig);
+      applyConfigToDOM();
       saveConfig();
 
-      // 2. CLEAR old grades completely before loading the new ones
+      // 2. Replace old grades completely with imported grades
       state.grades = {};
       if (Array.isArray(raw.students)) {
         raw.students.forEach((s) => {
@@ -640,6 +655,15 @@ function loadData(raw, sourceName, isImport = false) {
         });
       }
       saveGrades();
+
+      // 3. Persist the imported roster/metadata into localStorage so refresh keeps it
+      try {
+        localStorage.setItem(STORAGE_CANDIDATES[0], JSON.stringify({
+          metadata: raw.metadata || state.metadata,
+          sessionDates: raw.sessionDates || state.sessionDates,
+          students: raw.students || []
+        }));
+      } catch (_) {}
     }
 
     dom.badge.textContent = `✅ ${sourceName}`;

@@ -252,7 +252,7 @@
     const sessionDates = Array.isArray(raw.sessionDates) ? raw.sessionDates : [];
     const students = raw.students.map((s, idx) => {
       const fullName = s.fullName || s.name || [s.lastName, s.firstName].filter(Boolean).join(" ") || "—";
-      const key = String(s.matricule || s.id || fullName || idx).trim();
+      const key = String(s.key || s.matricule || s.id || fullName || idx).trim();
       const att = Array.isArray(s.attendance) ? s.attendance : [];
       let present = Number.isFinite(s.present) ? s.present : 0;
       let absent = Number.isFinite(s.absent) ? s.absent : 0;
@@ -611,6 +611,7 @@
     const payload = {
       exportedAt: new Date().toISOString(),
       metadata: state.metadata,
+      sessionDates: state.sessionDates,
       rules: state.rules,
       examConfig: state.examConfig,
       dwConfig: state.dwConfig,
@@ -655,14 +656,32 @@
       try {
         localStorage.setItem(EVAL_SNAPSHOT_KEY, JSON.stringify({
           sourceName,
+          savedAt: Date.now(),
           raw
         }));
-      } catch (_) {}
+      } catch (err) {
+        showBanner(`تعذر حفظ نسخة الاستيراد في المتصفح: ${err.message}`, "warn");
+      }
     }
 
     dom.badge.textContent = `✅ ${sourceName}`;
     dom.badge.className = "tree-status-badge ok";
     renderAll();
+  }
+
+  function restoreImportedSnapshot() {
+    const snapRaw = localStorage.getItem(EVAL_SNAPSHOT_KEY);
+    if (!snapRaw) return false;
+    try {
+      const parsed = JSON.parse(snapRaw);
+      if (!parsed || !parsed.raw) return false;
+      loadData(parsed.raw, parsed.sourceName || "JSON:imported", false);
+      showBanner("تمت استعادة بيانات JSON المستوردة (للمزامنة مع الصفحة 1 اضغط تحديث).", "warn");
+      return true;
+    } catch (_) {
+      localStorage.removeItem(EVAL_SNAPSHOT_KEY);
+      return false;
+    }
   }
 
   function syncFromStorage() {
@@ -675,7 +694,6 @@
       return;
     }
     try {
-      // Clear Page 2's imported snapshot when explicitly syncing from Page 1
       localStorage.removeItem(EVAL_SNAPSHOT_KEY);
       loadData(found.data, found.source);
       showBanner(`تمت المزامنة من ${found.source} (${state.students.length} طالب).`, "success");
@@ -945,27 +963,28 @@
     });
   }
 
-document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
     loadConfig();
     initCollapsiblePanels();
     bindEvents();
 
-    // 1. Always pull the latest data & metadata from Page 1 on open/refresh
-    syncFromStorage();
+    if (!restoreImportedSnapshot()) {
+      syncFromStorage();
+    }
 
-    // 2. Live cross-tab sync: if Page 1 is edited in another tab, update Page 2 automatically
     window.addEventListener("storage", (e) => {
-      if (STORAGE_CANDIDATES.includes(e.key) && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
-            localStorage.removeItem(EVAL_SNAPSHOT_KEY);
-            loadData(parsed, `localStorage:${e.key}`, false);
-            showBanner("🔄 تم تحديث البيانات تلقائياً من الصفحة 1.", "success");
-          }
-        } catch (_) {}
+      if (!STORAGE_CANDIDATES.includes(e.key) || !e.newValue) return;
+      if (localStorage.getItem(EVAL_SNAPSHOT_KEY)) {
+        showBanner("تم تحديث الصفحة 1 في تبويب آخر. اضغط (تحديث من الصفحة 1) لاستبدال JSON المستورد.", "warn");
+        return;
       }
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
+          loadData(parsed, `localStorage:${e.key}`, false);
+          showBanner("🔄 تم تحديث البيانات تلقائياً من الصفحة 1.", "success");
+        }
+      } catch (_) {}
     });
   });
-  
 })();

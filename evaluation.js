@@ -613,17 +613,58 @@ function computeRecord(s) {
     showBanner(`تم تصدير ${fileName} بنجاح.`, "success");
   }
 
-  function loadData(raw, sourceName) {
+function loadData(raw, sourceName, isImport = false) {
     const norm = normalizePayload(raw, sourceName);
     state.sourceName = norm.sourceName;
     state.metadata = norm.metadata;
     state.sessionDates = norm.sessionDates;
     state.students = norm.students;
     initGradesKey(state.metadata);
+
+    // عند استيراد ملف JSON، نحفظ النقاط والإعدادات داخل localStorage فوراً حتى لا تضيع بعد التحديث
+    if (isImport) {
+      if (raw.rules) Object.assign(state.rules, raw.rules);
+      if (raw.examConfig) Object.assign(state.examConfig, raw.examConfig);
+      if (raw.dwConfig) Object.assign(state.dwConfig, raw.dwConfig);
+      if (raw.pwConfig) Object.assign(state.pwConfig, raw.pwConfig);
+      saveConfig();
+
+      if (Array.isArray(raw.students)) {
+        raw.students.forEach((s) => {
+          const sKey = String(s.key || s.matricule || s.id || s.fullName || "").trim();
+          if (sKey && s.g) {
+            state.grades[sKey] = s.g;
+          }
+        });
+        saveGrades();
+      }
+    }
+
     dom.badge.textContent = `✅ ${sourceName}`;
     dom.badge.className = "tree-status-badge ok";
     renderAll();
   }
+```[cite: 4]
+
+#### 2. عدّل سطر الاستيراد داخل `bindEvents()`:
+ابحث عن هذا السطر في `evaluation.js`:
+```javascript
+loadData(JSON.parse(ev.target.result), `JSON:${f.name}`);
+```[cite: 4]
+وغيّره إلى:
+```javascript
+loadData(JSON.parse(ev.target.result), `JSON:${f.name}`, true);
+```[cite: 4]
+
+---
+
+### كيف تسترجع النقاط التي دخلتها سابقاً (إن كانت ما زالت في المتصفح)؟
+1. افتح صفحة التقييم (`evaluation.html`) واضغط **`F12`**.
+2. انتقل إلى تبويب **Application** ثم **Local Storage** ثم اختر رابط الصفحة.
+3. ابحث عن المفاتيح التي تبدأ بـ **`progres_eval_grades_v2_`**[cite: 4]. ستجد نقاطك السابقة محفوظة تحت المفتاح القديم (مثل `..._default_all`).
+4. يمكنك نسخ قيمتها ولصقها داخل المفتاح الجديد المطابق لاسم المقياس والفوج الحالي، ثم تحديث الصفحة (`F5`).
+
+> **ملاحظة:** تم التحقق من `evaluation_5.js` ودالة `computeRecord(s)` فيه جاهزة وتحسب أي خانة فارغة بقيمة `0` وتلتزم بالأوزان الكاملة بشكل صحيح رياضياً[cite: 4].
 
   function syncFromStorage() {
     const found = discoverFromLocalStorage();

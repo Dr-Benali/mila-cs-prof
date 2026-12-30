@@ -1165,7 +1165,7 @@ function buildClassifiedPrefix() {
         }[c]));
     }
 
-    // =========================================================================
+// =========================================================================
     // 7. INITIALIZATION
     // =========================================================================
     function initData() {
@@ -1206,7 +1206,7 @@ function buildClassifiedPrefix() {
 
         const exp = localStorage.getItem(EXPORT_KEY);
         lastExportAt = exp ? Number(exp) : null;
-        saveData();
+        updateFilenamePreview();
     }
 
     function resetToEmpty() {

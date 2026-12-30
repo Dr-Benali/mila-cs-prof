@@ -12,6 +12,7 @@
   const CONFIG_KEY = "progres_eval_config_v2";
   const GRADES_KEY_PREFIX = "progres_eval_grades_v2_";
   const PANELS_STATE_KEY = "progres_eval_panels_v1";
+  const EVAL_SNAPSHOT_KEY = "progres_eval_imported_v1";
 
   const state = {
     sourceName: "",
@@ -118,6 +119,20 @@
     return Number.isFinite(n) ? n : null;
   }
 
+  function applyConfigToDOM() {
+    dom.threshold.value = state.rules.threshold;
+    dom.ruleMode.value = state.rules.mode;
+    dom.maxPresence.value = state.rules.maxPresenceScore;
+    dom.university.value = state.rules.university;
+    dom.wExam.value = state.examConfig.wExam;
+    dom.wDw.value = state.examConfig.wDw;
+    dom.wPw.value = state.examConfig.wPw;
+    dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
+    dom.dwExtraCount.value = state.dwConfig.extraCount;
+    dom.pwMode.value = state.pwConfig.mode;
+    dom.pwSubCount.value = state.pwConfig.subCount;
+  }
+
   function saveConfig() {
     state.rules = {
       threshold: Math.max(1, parseInt(dom.threshold.value, 10) || 3),
@@ -156,17 +171,7 @@
       }
     } catch (_) {}
 
-    dom.threshold.value = state.rules.threshold;
-    dom.ruleMode.value = state.rules.mode;
-    dom.maxPresence.value = state.rules.maxPresenceScore;
-    dom.university.value = state.rules.university;
-    dom.wExam.value = state.examConfig.wExam;
-    dom.wDw.value = state.examConfig.wDw;
-    dom.wPw.value = state.examConfig.wPw;
-    dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
-    dom.dwExtraCount.value = state.dwConfig.extraCount;
-    dom.pwMode.value = state.pwConfig.mode;
-    dom.pwSubCount.value = state.pwConfig.subCount;
+    applyConfigToDOM();
   }
 
   function renderBuilderConfigs() {
@@ -249,12 +254,16 @@
       const fullName = s.fullName || s.name || [s.lastName, s.firstName].filter(Boolean).join(" ") || "—";
       const key = String(s.matricule || s.id || fullName || idx).trim();
       const att = Array.isArray(s.attendance) ? s.attendance : [];
-      let present = 0;
-      let absent = 0;
-      att.forEach((v) => {
-        if (v === 1 || v === "1") present++;
-        else if (v === 0 || v === "0") absent++;
-      });
+      let present = Number.isFinite(s.present) ? s.present : 0;
+      let absent = Number.isFinite(s.absent) ? s.absent : 0;
+      if (att.length) {
+        present = 0;
+        absent = 0;
+        att.forEach((v) => {
+          if (v === 1 || v === "1") present++;
+          else if (v === 0 || v === "0") absent++;
+        });
+      }
       return {
         key,
         matricule: String(s.matricule || "—").trim(),
@@ -266,7 +275,7 @@
     return { sourceName, metadata, sessionDates, students };
   }
 
-function computeRecord(s) {
+  function computeRecord(s) {
     const g = state.grades[s.key] || { dwExtra: [], pwDirect: "", pwSub: [], exam: "" };
     const recorded = s.present + s.absent;
     const presenceScore = recorded > 0 ? (s.present / recorded) * state.rules.maxPresenceScore : state.rules.maxPresenceScore;
@@ -613,20 +622,6 @@ function computeRecord(s) {
     showBanner(`تم تصدير ${fileName} بنجاح.`, "success");
   }
 
-function applyConfigToDOM() {
-    dom.threshold.value = state.rules.threshold;
-    dom.ruleMode.value = state.rules.mode;
-    dom.maxPresence.value = state.rules.maxPresenceScore;
-    dom.university.value = state.rules.university;
-    dom.wExam.value = state.examConfig.wExam;
-    dom.wDw.value = state.examConfig.wDw;
-    dom.wPw.value = state.examConfig.wPw;
-    dom.dwPresenceWeight.value = state.dwConfig.presenceWeight;
-    dom.dwExtraCount.value = state.dwConfig.extraCount;
-    dom.pwMode.value = state.pwConfig.mode;
-    dom.pwSubCount.value = state.pwConfig.subCount;
-  }
-
   function loadData(raw, sourceName, isImport = false) {
     const norm = normalizePayload(raw, sourceName);
     state.sourceName = norm.sourceName;
@@ -636,7 +631,7 @@ function applyConfigToDOM() {
     initGradesKey(state.metadata);
 
     if (isImport) {
-      // 1. Apply imported rules & configs to state AND DOM before saving!
+      // 1. Apply imported rules & configs to state AND DOM before saving
       if (raw.rules) Object.assign(state.rules, raw.rules);
       if (raw.examConfig) Object.assign(state.examConfig, raw.examConfig);
       if (raw.dwConfig) Object.assign(state.dwConfig, raw.dwConfig);
@@ -656,12 +651,11 @@ function applyConfigToDOM() {
       }
       saveGrades();
 
-      // 3. Persist the imported roster/metadata into localStorage so refresh keeps it
+      // 3. Save ONLY to Page 2's own key — NEVER overwrite Page 1's progres_attendance_v5
       try {
-        localStorage.setItem(STORAGE_CANDIDATES[0], JSON.stringify({
-          metadata: raw.metadata || state.metadata,
-          sessionDates: raw.sessionDates || state.sessionDates,
-          students: raw.students || []
+        localStorage.setItem(EVAL_SNAPSHOT_KEY, JSON.stringify({
+          sourceName,
+          raw
         }));
       } catch (_) {}
     }
@@ -681,6 +675,8 @@ function applyConfigToDOM() {
       return;
     }
     try {
+      // Clear Page 2's imported snapshot when explicitly syncing from Page 1
+      localStorage.removeItem(EVAL_SNAPSHOT_KEY);
       loadData(found.data, found.source);
       showBanner(`تمت المزامنة من ${found.source} (${state.students.length} طالب).`, "success");
     } catch (err) {
@@ -839,6 +835,7 @@ function applyConfigToDOM() {
         ? (withFinal.reduce((acc, rec) => acc + rec.finalScore, 0) / withFinal.length).toFixed(2)
         : "0.00";
     }
+
     function applyGradeValue(inputEl, rawVal) {
       const key = inputEl.dataset.key;
       if (!key) return;
@@ -952,6 +949,15 @@ function applyConfigToDOM() {
     loadConfig();
     initCollapsiblePanels();
     bindEvents();
+
+    const snap = localStorage.getItem(EVAL_SNAPSHOT_KEY);
+    if (snap) {
+      try {
+        const { sourceName, raw } = JSON.parse(snap);
+        loadData(raw, sourceName, false);
+        return;
+      } catch (_) {}
+    }
     syncFromStorage();
   });
 })();

@@ -945,19 +945,27 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
     loadConfig();
     initCollapsiblePanels();
     bindEvents();
 
-    const snap = localStorage.getItem(EVAL_SNAPSHOT_KEY);
-    if (snap) {
-      try {
-        const { sourceName, raw } = JSON.parse(snap);
-        loadData(raw, sourceName, false);
-        return;
-      } catch (_) {}
-    }
+    // 1. Always pull the latest data & metadata from Page 1 on open/refresh
     syncFromStorage();
+
+    // 2. Live cross-tab sync: if Page 1 is edited in another tab, update Page 2 automatically
+    window.addEventListener("storage", (e) => {
+      if (STORAGE_CANDIDATES.includes(e.key) && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
+            localStorage.removeItem(EVAL_SNAPSHOT_KEY);
+            loadData(parsed, `localStorage:${e.key}`, false);
+            showBanner("🔄 تم تحديث البيانات تلقائياً من الصفحة 1.", "success");
+          }
+        } catch (_) {}
+      }
+    });
   });
+  
 })();

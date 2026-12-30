@@ -228,7 +228,7 @@
       if (!raw) continue;
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
+        if (parsed && Array.isArray(parsed.students) && (Array.isArray(parsed.sessionDates) || Array.isArray(parsed.sessions))) {
           return { data: parsed, source: `localStorage:${key}` };
         }
       } catch (_) {}
@@ -240,16 +240,40 @@
     if (!raw || !Array.isArray(raw.students) || !raw.students.length) {
       throw new Error("لا توجد بيانات طلبة صالحة في هذا المصدر.");
     }
-    const m = raw.metadata || {};
+    const m = raw.metadata || raw.meta || {};
     const metadata = {
-      moduleId: String(m.moduleId || "").trim(),
-      module: String(m.module || m.course || "—").trim(),
-      specName: String(m.specName || m.specialty || "—").trim(),
-      semester: String(m.semesterName || m.semester || "—").trim(),
-      group: String(m.group || "—").trim(),
-      professor: String(m.professor || "—").trim()
+      moduleId: String(m.moduleId || m.courseId || raw.moduleId || "").trim(),
+      module: String(
+        m.module || m.course || m.moduleName || m.courseName || m.subject || raw.module || "—"
+      ).trim(),
+      specName: String(
+        m.specName || m.specialty || m.speciality || m.specialtyName || m.filiere || raw.specName || "—"
+      ).trim(),
+      semester: String(
+        m.semesterName || m.semester || m.sem || m.term || raw.semester || "—"
+      ).trim(),
+      group: String(m.group || m.groupe || m.section || raw.group || "—").trim(),
+      professor: String(m.professor || m.prof || m.teacher || m.instructor || raw.professor || "—").trim()
     };
-    const sessionDates = Array.isArray(raw.sessionDates) ? raw.sessionDates : [];
+
+    let sessionDates = Array.isArray(raw.sessionDates)
+      ? raw.sessionDates
+      : Array.isArray(raw.sessions)
+        ? raw.sessions
+        : Array.isArray(m.sessionDates)
+          ? m.sessionDates
+          : [];
+
+    if (!sessionDates.length) {
+      const maxAttLen = raw.students.reduce((max, s) => {
+        const len = Array.isArray(s.attendance) ? s.attendance.length : 0;
+        return Math.max(max, len);
+      }, 0);
+      if (maxAttLen > 0) {
+        sessionDates = Array.from({ length: maxAttLen }, (_, i) => `S${i + 1}`);
+      }
+    }
+
     const students = raw.students.map((s, idx) => {
       const fullName = s.fullName || s.name || [s.lastName, s.firstName].filter(Boolean).join(" ") || "—";
       const key = String(s.key || s.matricule || s.id || fullName || idx).trim();
@@ -360,12 +384,12 @@
 
   function renderMeta() {
     const m = state.metadata;
-    dom.metaModule.textContent = m.module || "—";
-    dom.metaSpec.textContent = m.specName || "—";
-    dom.metaSemester.textContent = m.semester || "—";
-    dom.metaGroup.textContent = m.group || "—";
-    dom.metaProf.textContent = m.professor || "—";
-    dom.metaSessions.textContent = state.sessionDates.length;
+    if (dom.metaModule) dom.metaModule.textContent = m.module || "—";
+    if (dom.metaSpec) dom.metaSpec.textContent = m.specName || "—";
+    if (dom.metaSemester) dom.metaSemester.textContent = m.semester || "—";
+    if (dom.metaGroup) dom.metaGroup.textContent = m.group || "—";
+    if (dom.metaProf) dom.metaProf.textContent = m.professor || "—";
+    if (dom.metaSessions) dom.metaSessions.textContent = state.sessionDates.length;
   }
 
   function renderPrintView(records) {
@@ -632,7 +656,6 @@
     initGradesKey(state.metadata);
 
     if (isImport) {
-      // 1. Apply imported rules & configs to state AND DOM before saving
       if (raw.rules) Object.assign(state.rules, raw.rules);
       if (raw.examConfig) Object.assign(state.examConfig, raw.examConfig);
       if (raw.dwConfig) Object.assign(state.dwConfig, raw.dwConfig);
@@ -640,7 +663,6 @@
       applyConfigToDOM();
       saveConfig();
 
-      // 2. Replace old grades completely with imported grades
       state.grades = {};
       if (Array.isArray(raw.students)) {
         raw.students.forEach((s) => {
@@ -652,7 +674,6 @@
       }
       saveGrades();
 
-      // 3. Save ONLY to Page 2's own key — NEVER overwrite Page 1's progres_attendance_v5
       try {
         localStorage.setItem(EVAL_SNAPSHOT_KEY, JSON.stringify({
           sourceName,
@@ -814,7 +835,6 @@
       renderAll();
     });
 
-    // Helper: update only the current row's computed cells + KPIs without losing focus
     function updateRowAndKpis(tr, key) {
       const s = state.students.find((st) => st.key === key);
       if (!s) return;
@@ -878,13 +898,11 @@
       if (tr) updateRowAndKpis(tr, key);
     }
 
-    // 1. Live grade entry without losing focus
     dom.tbody.addEventListener("input", (e) => {
       if (!e.target.classList.contains("grade-input")) return;
       applyGradeValue(e.target, e.target.value);
     });
 
-    // 2. Highlight active student row in yellow (toggleable via checkbox)
     dom.tbody.addEventListener("focusin", (e) => {
       if (!e.target.classList.contains("grade-input")) return;
       dom.tbody.querySelectorAll("tr.row-focused").forEach((r) => r.classList.remove("row-focused"));
@@ -895,7 +913,7 @@
     const highlightToggle = document.getElementById("highlightRowToggle");
     if (highlightToggle) {
       const saved = localStorage.getItem("progres_eval_highlight_row");
-      highlightToggle.checked = saved !== "0"; // ON by default
+      highlightToggle.checked = saved !== "0";
       document.body.classList.toggle("highlight-active-on", highlightToggle.checked);
 
       highlightToggle.addEventListener("change", () => {
@@ -904,7 +922,6 @@
       });
     }
 
-    // 3. Excel-style keyboard navigation (Arrows & Enter, RTL-aware)
     dom.tbody.addEventListener("keydown", (e) => {
       if (!e.target.classList.contains("grade-input")) return;
       const key = e.key;
@@ -935,7 +952,6 @@
       }
     });
 
-    // 4. Multi-row paste from Excel / Google Sheets (supports both "." and "," decimals)
     dom.tbody.addEventListener("paste", (e) => {
       if (!e.target.classList.contains("grade-input")) return;
       const text = (e.clipboardData || window.clipboardData).getData("text");
@@ -980,7 +996,7 @@
       }
       try {
         const parsed = JSON.parse(e.newValue);
-        if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.sessionDates)) {
+        if (parsed && Array.isArray(parsed.students) && (Array.isArray(parsed.sessionDates) || Array.isArray(parsed.sessions))) {
           loadData(parsed, `localStorage:${e.key}`, false);
           showBanner("🔄 تم تحديث البيانات تلقائياً من الصفحة 1.", "success");
         }

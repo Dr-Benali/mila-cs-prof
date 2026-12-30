@@ -622,12 +622,15 @@ function loadData(raw, sourceName, isImport = false) {
     initGradesKey(state.metadata);
 
     if (isImport) {
+      // 1. Replace rules & configs if present in the JSON
       if (raw.rules) Object.assign(state.rules, raw.rules);
       if (raw.examConfig) Object.assign(state.examConfig, raw.examConfig);
       if (raw.dwConfig) Object.assign(state.dwConfig, raw.dwConfig);
       if (raw.pwConfig) Object.assign(state.pwConfig, raw.pwConfig);
       saveConfig();
 
+      // 2. CLEAR old grades completely before loading the new ones
+      state.grades = {};
       if (Array.isArray(raw.students)) {
         raw.students.forEach((s) => {
           const sKey = String(s.key || s.matricule || s.id || s.fullName || "").trim();
@@ -635,8 +638,8 @@ function loadData(raw, sourceName, isImport = false) {
             state.grades[sKey] = s.g;
           }
         });
-        saveGrades();
       }
+      saveGrades();
     }
 
     dom.badge.textContent = `✅ ${sourceName}`;
